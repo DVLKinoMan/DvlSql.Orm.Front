@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+
+    <ItemGroup>
+        <SupportedPlatform Include="browser"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.23"/>
+        <PackageReference Include="Radzen.Blazor" Version="8.7.4" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\DvlSql.Orm.Front\DvlSql.Orm.Front.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="DvlSql.Domain">
+        <HintPath>..\..\..\source\repos\DvlSql.Orm2\DvlSql.Domain\bin\Debug\net8.0\DvlSql.Domain.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
+</Project>

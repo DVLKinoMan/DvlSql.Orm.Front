@@ -1,0 +1,29 @@
+@typeparam TItem where TItem : class
+
+<div class="filters-panel">
+    <div class="selected-filter-item">
+        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Exact)"></RadzenLabel>
+        <RadzenTextBox Change="Change" @bind-Value="Filter.Exact"></RadzenTextBox>
+    </div>
+    <div class="selected-filter-item">
+        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Pattern)"></RadzenLabel>
+        <RadzenTextBox Change="Change" @bind-Value="Filter.Pattern"></RadzenTextBox>
+    </div>
+</div>
+
+    
+@code {
+    [Parameter]
+    public DvlPatternStringFilter Filter { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<string> Change { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Filter == null)
+            throw new ArgumentNullException(nameof(Filter), "Parameter cannot be null.");
+
+        base.OnParametersSet();
+    }
+}

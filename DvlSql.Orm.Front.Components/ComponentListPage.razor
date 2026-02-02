@@ -1,0 +1,13 @@
+﻿@typeparam TItem where TItem : class
+
+<div>
+    <ComponentListPageFilters @ref=PageFiltersComponent TItem="TItem" Filter="@Filter" 
+       OnSearchClicked="@SearchClickedAsync" CustomFiltersContent="@CustomFiltersContent">
+    </ComponentListPageFilters>
+</div>
+
+@code
+{
+    private ComponentListPageFilters<TItem> PageFiltersComponent = default!;
+    private IDvlFilter Filter { get; set; }
+}

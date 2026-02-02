@@ -1,0 +1,25 @@
+@typeparam TItem where TItem : class
+@typeparam TValue
+
+<div class="filters-panel">
+    <div class="selected-filter-item">
+        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Exact)"></RadzenLabel>
+        <RadzenNumeric TValue="TValue" Change="@Change" @bind-Value="Filter.Exact"></RadzenNumeric>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public DvlExactMatchFilter<TValue> Filter { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<TValue> Change { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Filter == null)
+            throw new ArgumentNullException(nameof(Filter), "Parameter cannot be null.");
+
+        base.OnParametersSet();
+    }
+}

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Reference Include="DvlSql.Domain">
+        <HintPath>..\..\..\source\repos\DvlSql.Orm2\DvlSql.Domain\bin\Debug\net8.0\DvlSql.Domain.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
+</Project>

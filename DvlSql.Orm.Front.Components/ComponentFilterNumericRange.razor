@@ -1,0 +1,33 @@
+@typeparam TItem where TItem : class
+    @typeparam TValue where TValue : struct
+
+<div class="filters-panel">
+    <div class="selected-filter-item">
+        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Exact)"></RadzenLabel>
+        <RadzenNumeric TValue="TValue?" Change="@Change" @bind-Value="Filter.Exact"></RadzenNumeric>
+    </div>
+    <div class="selected-filter-item">
+        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Start)"></RadzenLabel>
+        <RadzenNumeric TValue="TValue?" Change="@Change" @bind-Value="Filter.Start"></RadzenNumeric>
+    </div>
+    <div class="selected-filter-item">
+        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.End)"></RadzenLabel>
+        <RadzenNumeric TValue="TValue?" Change="@Change" @bind-Value="Filter.End"></RadzenNumeric>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public DvlRangeFilter<TValue> Filter { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<TValue?> Change { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Filter == null)
+            throw new ArgumentNullException(nameof(Filter), "Parameter cannot be null.");
+
+        base.OnParametersSet();
+    }
+}

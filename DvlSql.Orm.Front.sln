@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DvlSql.Orm.Front", "DvlSql.Orm.Front\DvlSql.Orm.Front.csproj", "{284FC137-027C-4A84-9305-19DB3AAA2ADA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DvlSql.Orm.Front.Web", "DvlSql.Orm.Front.Web\DvlSql.Orm.Front.Web.csproj", "{889617DD-7CDB-46F2-921D-16673E91ABD2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DvlSql.Orm.Front.Components", "DvlSql.Orm.Front.Components\DvlSql.Orm.Front.Components.csproj", "{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{284FC137-027C-4A84-9305-19DB3AAA2ADA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{284FC137-027C-4A84-9305-19DB3AAA2ADA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{284FC137-027C-4A84-9305-19DB3AAA2ADA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{284FC137-027C-4A84-9305-19DB3AAA2ADA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{889617DD-7CDB-46F2-921D-16673E91ABD2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{889617DD-7CDB-46F2-921D-16673E91ABD2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{889617DD-7CDB-46F2-921D-16673E91ABD2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{889617DD-7CDB-46F2-921D-16673E91ABD2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
