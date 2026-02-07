@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "D3G9pLALMsQ=",
+  "dgSpecHash": "4P2t1tyJPPs=",
   "success": true,
   "projectFilePath": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front.Web\\DvlSql.Orm.Front.Web.csproj",
   "expectedPackageFiles": [
@@ -30,6 +30,8 @@
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.jsinterop.webassembly\\8.0.23\\microsoft.jsinterop.webassembly.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.net.illink.tasks\\8.0.23\\microsoft.net.illink.tasks.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.net.sdk.webassembly.pack\\10.0.2\\microsoft.net.sdk.webassembly.pack.10.0.2.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\radzen.blazor\\8.7.4\\radzen.blazor.8.7.4.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\refit\\10.0.1\\refit.10.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\system.io.pipelines\\8.0.0\\system.io.pipelines.8.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.netcore.app.runtime.mono.browser-wasm\\8.0.23\\microsoft.netcore.app.runtime.mono.browser-wasm.8.0.23.nupkg.sha512"
   ],

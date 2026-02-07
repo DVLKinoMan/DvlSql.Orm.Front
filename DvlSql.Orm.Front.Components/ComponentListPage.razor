@@ -1,4 +1,7 @@
-﻿@typeparam TItem where TItem : class
+﻿@typeparam TItem where TItem : DvlSqlEntityBase<TId>
+@typeparam TId
+
+@inject IDvlService<TItem, TId> _service
 
 <div>
     <ComponentListPageFilters @ref=PageFiltersComponent TItem="TItem" Filter="@Filter" 

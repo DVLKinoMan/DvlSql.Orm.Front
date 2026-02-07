@@ -1,8 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "G+besGm3gkI=",
+  "dgSpecHash": "HQ5DOMNjaKI=",
   "success": true,
   "projectFilePath": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front\\DvlSql.Orm.Front.csproj",
-  "expectedPackageFiles": [],
+  "expectedPackageFiles": [
+    "C:\\Users\\dvali\\.nuget\\packages\\refit\\10.0.1\\refit.10.0.1.nupkg.sha512"
+  ],
   "logs": []
 }
