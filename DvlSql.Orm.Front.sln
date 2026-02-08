@@ -6,6 +6,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DvlSql.Orm.Front.Web", "Dvl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DvlSql.Orm.Front.Components", "DvlSql.Orm.Front.Components\DvlSql.Orm.Front.Components.csproj", "{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DvlSql.Orm.Front.Domain", "DvlSql.Orm.Front.Domain\DvlSql.Orm.Front.Domain.csproj", "{0B9F2EE6-66DA-45E9-9968-5F95FFA2E7C9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D14BD4AC-A8DC-41BE-A6A0-8465F45B8836}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0B9F2EE6-66DA-45E9-9968-5F95FFA2E7C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0B9F2EE6-66DA-45E9-9968-5F95FFA2E7C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0B9F2EE6-66DA-45E9-9968-5F95FFA2E7C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0B9F2EE6-66DA-45E9-9968-5F95FFA2E7C9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -1,4 +1,4 @@
-namespace DvlSql.Orm.Front;
+namespace DvlSql.Orm.Front.Domain;
 
 public interface IDvlService<TModel, TId>
     where TModel : DvlSqlEntityBase

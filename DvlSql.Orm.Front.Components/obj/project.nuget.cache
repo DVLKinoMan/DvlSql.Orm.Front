@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "a3ngHWphxkE=",
+  "dgSpecHash": "iwW6SHFyaos=",
   "success": true,
   "projectFilePath": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front.Components\\DvlSql.Orm.Front.Components.csproj",
   "expectedPackageFiles": [
@@ -10,8 +10,13 @@
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.aspnetcore.components.forms\\8.0.23\\microsoft.aspnetcore.components.forms.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.aspnetcore.components.web\\8.0.23\\microsoft.aspnetcore.components.web.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.aspnetcore.metadata\\8.0.23\\microsoft.aspnetcore.metadata.8.0.23.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.caching.abstractions\\8.0.0\\microsoft.extensions.caching.abstractions.8.0.0.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\8.0.0\\microsoft.extensions.configuration.abstractions.8.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.dependencyinjection\\8.0.1\\microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\8.0.2\\microsoft.extensions.dependencyinjection.abstractions.8.0.2.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.diagnostics.abstractions\\8.0.1\\microsoft.extensions.diagnostics.abstractions.8.0.1.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.fileproviders.abstractions\\8.0.0\\microsoft.extensions.fileproviders.abstractions.8.0.0.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.hosting.abstractions\\8.0.1\\microsoft.extensions.hosting.abstractions.8.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\8.0.3\\microsoft.extensions.logging.abstractions.8.0.3.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.options\\8.0.2\\microsoft.extensions.options.8.0.2.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.primitives\\8.0.0\\microsoft.extensions.primitives.8.0.0.nupkg.sha512",

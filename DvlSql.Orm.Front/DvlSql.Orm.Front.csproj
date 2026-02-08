@@ -10,10 +10,20 @@
       <Reference Include="DvlSql.Domain">
         <HintPath>..\..\..\source\repos\DvlSql.Orm2\DvlSql.Domain\bin\Debug\net8.0\DvlSql.Domain.dll</HintPath>
       </Reference>
+      <Reference Include="DvlSql.Orm">
+        <HintPath>..\..\..\source\repos\DvlSql.Orm2\DvlSql.Orm\bin\Debug\net8.0\DvlSql.Orm.dll</HintPath>
+      </Reference>
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="8.0.0" />
+      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
+      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
       <PackageReference Include="Refit" Version="10.0.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\DvlSql.Orm.Front.Domain\DvlSql.Orm.Front.Domain.csproj" />
     </ItemGroup>
 
 </Project>
