@@ -1,36 +1,150 @@
 ﻿@typeparam TItem where TItem : DvlSqlEntityBase<TId>
 @typeparam TId
 
+@inject IModelMetadataService _modelMetadataService
+
 <div>
     @*<ComponentListPageFilters @ref=PageFiltersComponent TItem="TItem" Filter="@Filter" 
        OnSearchClicked="@SearchClickedAsync" CustomFiltersContent="@CustomFiltersContent">
     </ComponentListPageFilters>*@
-    <RadzenButton Text="Clear"
-                                                     Icon="clear"
-                                                     Click="@Click"
-                                                     ButtonStyle="ButtonStyle.Light"
-                                                     Style="width: 100%;"/>
+</div>
+
+<div>
+    <RadzenRow Gap="1rem" Style="padding: 1rem">
+
+        <!-- Header -->
+        <RadzenColumn Size="12">
+            <RadzenStack Orientation="Orientation.Horizontal"
+                         AlignItems="AlignItems.Center"
+                         JustifyContent="JustifyContent.SpaceBetween">
+                <RadzenText TextStyle="TextStyle.H5">@_modelMetadata?.EntityName</RadzenText>
+                <RadzenButton Text="Refresh" Icon="refresh"
+                              ButtonStyle="ButtonStyle.Secondary"
+                              Click="@(_ => LoadDataAsync())"/>
+            </RadzenStack>
+        </RadzenColumn>
+
+        <!-- Loading -->
+        @if (_loading)
+        {
+            <RadzenColumn Size="12" Style="display:flex; justify-content:center">
+                <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate"
+                                           ProgressBarStyle="ProgressBarStyle.Primary"/>
+            </RadzenColumn>
+        }
+        else if (_error != null)
+        {
+        <RadzenColumn Size="12">
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true">
+                @_error
+            </RadzenAlert>
+        </RadzenColumn>
+        }
+        else if (_data.Count == 0)
+        {
+        <RadzenColumn Size="12">
+            <RadzenAlert AlertStyle="AlertStyle.Info">No data found.</RadzenAlert>
+        </RadzenColumn>
+        }
+        else
+        {
+        <RadzenColumn Size="12">
+            <RadzenDataGrid Data="@_data"
+                            TItem="TItem"
+                            AllowPaging="true"
+                            PageSize="20"
+                            AllowSorting="true"
+                            AllowFiltering="true"
+                            FilterMode="FilterMode.Simple"
+                            Style="width: 100%">
+                <Columns>
+                    @foreach (var select in _modelMetadata.Selects)
+                    {
+                        var col = select;
+                        <!-- capture for closure -->
+                        <RadzenDataGridColumn TItem="TItem"
+                                              Title="@col.DisplayName"
+                                              Property="@col.Property.Name"
+                                              Sortable="true"
+                                              Filterable="true">
+                            <Template Context="row">
+                                @FormatValue(row, col)
+                            </Template>
+                        </RadzenDataGridColumn>
+                    }
+                </Columns>
+            </RadzenDataGrid>
+        </RadzenColumn>
+        }
+
+    </RadzenRow>
 </div>
 
 @code
 {
     /*private ComponentListPageFilters<TItem> PageFiltersComponent = default!;*/
     //private IDvlFilter Filter { get; set; }
-    [Parameter]
-    public required IDvlService<TItem, TId> Service { get; set; }
+    [Parameter] public required IDvlService<TItem, TId> Service { get; set; }
 
-    public async void Click()
+    private ModelMetadata _modelMetadata { get; set; }
+    private bool _loading = false;
+    private string? _error;
+    private List<TItem> _data = [];
+
+    protected override Task OnInitializedAsync()
     {
-        var persons = await Service.GetListAsync(new DvlQueryList()
-        {Filter =
-                new DvlRangeFilter<int>()
-                {
-                    Start = 1,
-                    End = 500000000,
-                    IncludingEnds = false,
-                    PropertyPath = "Country/Cities/Density"
-                },
-            Includes = ["Country/Cities"]
-        });
+        _modelMetadata = _modelMetadataService.GetMetadata<TItem>()
+                         ?? throw new InvalidOperationException($"Metadata for model {typeof(TItem).Name} was not filled");
+        return base.OnInitializedAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        try
+        {
+            _loading = true;
+            _error = null;
+            StateHasChanged();
+
+            _data = await Service.GetListAsync(new DvlQueryList
+            {
+                Filter =
+                    new DvlRangeFilter<int>()
+                    {
+                        Start = 1,
+                        End = 500000000,
+                        IncludingEnds = false,
+                        PropertyPath = "Country/Cities/Density"
+                    },
+                Includes = ["Country/Cities"]
+            });
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to load: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // Format cell value based on PropertyType from SelectMetadata
+    private string FormatValue(TItem row, SelectMetadata col)
+    {
+        var value = col.Property.GetValue(row);
+
+        if (value == null)
+            return string.Empty;
+
+        return col.Property.PropertyType switch
+        {
+            var t when t == typeof(DateTime) => Convert.ToDateTime(value).ToString("dd MMM yyyy"),
+            var t when t == typeof(DateOnly) => value.ToString()!,
+            var t when t == typeof(bool) => (bool)value ? "✅" : "❌",
+            var t when t == typeof(decimal) => Convert.ToDecimal(value).ToString("N2"),
+            var t when t == typeof(double) => Convert.ToDouble(value).ToString("N2"),
+            _ => value.ToString() ?? "-"
+        };
     }
 }

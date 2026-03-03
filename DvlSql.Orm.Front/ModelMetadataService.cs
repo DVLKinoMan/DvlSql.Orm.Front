@@ -1,13 +1,22 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using DvlSql.Orm.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace DvlSql.Orm.Front;
 
-internal class ModelMetadataService(ILogger<ModelMetadataService> logger) : IModelMetadataService
+internal class ModelMetadataService : IModelMetadataService
 {
     private readonly Dictionary<Type, ModelMetadata> _metadataCache = new();
-    private readonly ILogger<IModelMetadataService> _logger = logger;
+    private readonly ILogger<IModelMetadataService> _logger;
+    private readonly DvlSqlOrmFrontOptions _options;
+
+    public ModelMetadataService(IOptions<DvlSqlOrmFrontOptions> options, ILogger<ModelMetadataService> logger)
+    {
+        _logger = logger;
+        _options = options.Value;
+        Initialize(_options.AssembliesToScan);
+    }
 
     public void Initialize(IEnumerable<Assembly> assemblies)
     {

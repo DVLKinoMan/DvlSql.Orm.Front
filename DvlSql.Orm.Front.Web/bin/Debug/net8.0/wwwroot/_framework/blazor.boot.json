@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "DvlSql.Orm.Front.Web",
   "resources": {
-    "hash": "sha256-C+P1IImer5C/5N4RC1sdduQPirxdMEIL6lBoYNgU/9w=",
+    "hash": "sha256-f0nFW4U7vsqQdHFIQ2Nx9j4Z49ogST/fwNFHwKVNEp4=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-4g0GzvOXSwZvTLca4PrWJkoeltz+V9IF/hEFDcnVros="
     },
@@ -221,20 +221,20 @@
       "mscorlib.wasm": "sha256-OWQk7msdg0kG9vfJqVNUrPJ8JkyUipH2afbnYJLsKjk=",
       "netstandard.wasm": "sha256-+Ya7AWY6kwjwbQw9fHax9L8Qnn+UZKQF05aZE4ZOXiY=",
       "System.Private.CoreLib.wasm": "sha256-ouVBjy2oz9hC308fAFLns0mvmtyaeUDXt3C5DAk1muc=",
-      "DvlSql.Domain.wasm": "sha256-nWp4jMHFto3/9+XaRDtY9f4DDJHv1oFZX7Z9SkJ2UWE=",
-      "DvlSql.Orm.Front.Components.wasm": "sha256-p2XpsHTrej61bFQl+8wnhjlWSnIN+doZkOqvQIchU6U=",
-      "DvlSql.Orm.Front.wasm": "sha256-5EesuLzN0QN6o406g3IeSqmGdyEGeYBySHt3dtDoUFA=",
-      "DvlSql.Orm.Front.Domain.wasm": "sha256-4nVFtKaUPSLDtIP3ef538Fv0C3ZeL2HypTBYyH0CBnw=",
-      "DvlSql.Orm.wasm": "sha256-N9BvF/cglgWJfdR63B9SeAzp3GlX+W6s726WdIbOvBY=",
-      "DvlSql.Orm.Front.Web.wasm": "sha256-931oEwXzgO1ygqWUyFSE/vd3mq8r0tO1yzYqmxvYT/s="
+      "DvlSql.Domain.wasm": "sha256-gawIq5Mm4x5ZZNE+cA19Dba5izvAi0Lb8CG6yxF94SE=",
+      "DvlSql.Orm.Front.Components.wasm": "sha256-5u9y9XUuwfCpc3es+aqk12rCWJNL+DWt89tKBlHTOGQ=",
+      "DvlSql.Orm.Front.wasm": "sha256-mUnR4ZkI4S4qQYEqla+ETumIswa9/unrL9f5avGloNA=",
+      "DvlSql.Orm.Front.Domain.wasm": "sha256-pAK21i6txyzQhpZ++VS5Iv+trkFxsEEleu0HOqiYLTs=",
+      "DvlSql.Orm.wasm": "sha256-zeqApjs9BqVb0S4k5M0OuyX4wk3mOJsKtZAPKUduNeg=",
+      "DvlSql.Orm.Front.Web.wasm": "sha256-N842MoD/rpJeyEcka0vCs0hhcgcgFLKZkf2gW0IVot4="
     },
     "pdb": {
-      "DvlSql.Orm.Front.Components.pdb": "sha256-uPvRtQ3eHPmhGz8qRJDoHP3v0dPVCkekhhy7b/oJ7Fg=",
-      "DvlSql.Orm.Front.pdb": "sha256-NEeeb/r02CqtrzstS5UpWx9F3kDnRpFjXh9nuGYOSzM=",
-      "DvlSql.Orm.Front.Domain.pdb": "sha256-QXl0Yrj65W6mIjo89BQUDPMFXmgMqeuiTde9y2DyEPM=",
-      "DvlSql.Domain.pdb": "sha256-PwD/lXg2S1IFBmTeG87l9Ja2I7tdWo7R5qnO4j0JggE=",
-      "DvlSql.Orm.pdb": "sha256-zfA/tP0J4RvSXrmc46puMPG79thzs67VO2pOFu6E4d4=",
-      "DvlSql.Orm.Front.Web.pdb": "sha256-SvsPmpv76YBffde6J6QksFTcKG3E8dT60w1got5R2QY="
+      "DvlSql.Orm.Front.Components.pdb": "sha256-Vz8VkG8dCYG3L0DwHkc8c+R1x6lCqAhsAiOSV9bsJJ0=",
+      "DvlSql.Orm.Front.pdb": "sha256-4UuuEmq8pm2Rp8iytyylDod8xULwgPeOKC88I5PlRxo=",
+      "DvlSql.Orm.Front.Domain.pdb": "sha256-upYPRNftj0PhEZmCe6nNs7fNBLQ4x10smqpA7Fxswis=",
+      "DvlSql.Domain.pdb": "sha256-Ew8fOj8RoWbswDNW3KUhpR70ag74EWCwdhtRhkWM+jU=",
+      "DvlSql.Orm.pdb": "sha256-dr5oGg2m/m4BFKaJ06/n2IVZoMQ59hDJXfTNjzz5t3Q=",
+      "DvlSql.Orm.Front.Web.pdb": "sha256-SUBm43HyOQaTGWxignYfDRRI78mW0LuZR8iao3Czw2U="
     }
   },
   "cacheBootResources": true,

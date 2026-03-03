@@ -24,7 +24,6 @@ public static class ServiceCollectionExtensions
                 o.AssembliesToScan.Add(a);
         });
         services.AddSingleton<IModelMetadataService, ModelMetadataService>();
-        services.AddHostedService<ModelMetadataCacheWarmupService>();
         services.AddRefitClients(options, assembliesToScan);
 
         return services;
