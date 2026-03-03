@@ -1,16 +1,36 @@
 ﻿@typeparam TItem where TItem : DvlSqlEntityBase<TId>
 @typeparam TId
 
-@inject IDvlService<TItem, TId> _service
-
 <div>
-    <ComponentListPageFilters @ref=PageFiltersComponent TItem="TItem" Filter="@Filter" 
+    @*<ComponentListPageFilters @ref=PageFiltersComponent TItem="TItem" Filter="@Filter" 
        OnSearchClicked="@SearchClickedAsync" CustomFiltersContent="@CustomFiltersContent">
-    </ComponentListPageFilters>
+    </ComponentListPageFilters>*@
+    <RadzenButton Text="Clear"
+                                                     Icon="clear"
+                                                     Click="@Click"
+                                                     ButtonStyle="ButtonStyle.Light"
+                                                     Style="width: 100%;"/>
 </div>
 
 @code
 {
-    private ComponentListPageFilters<TItem> PageFiltersComponent = default!;
-    private IDvlFilter Filter { get; set; }
+    /*private ComponentListPageFilters<TItem> PageFiltersComponent = default!;*/
+    //private IDvlFilter Filter { get; set; }
+    [Parameter]
+    public required IDvlService<TItem, TId> Service { get; set; }
+
+    public async void Click()
+    {
+        var persons = await Service.GetListAsync(new DvlQueryList()
+        {Filter =
+                new DvlRangeFilter<int>()
+                {
+                    Start = 1,
+                    End = 500000000,
+                    IncludingEnds = false,
+                    PropertyPath = "Country/Cities/Density"
+                },
+            Includes = ["Country/Cities"]
+        });
+    }
 }

@@ -1,4 +1,4 @@
-<RadzenCard Class="rz-p-4 rz-mb-4">
+@*<RadzenCard Class="rz-p-4 rz-mb-4">
     <RadzenStack Gap="1rem">
         <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3">Filters</RadzenText>
 
@@ -14,7 +14,7 @@
             </RadzenColumn>
         </RadzenRow>
 
-        @* Dynamic filter fields based on selected filter type *@
+        $1$ Dynamic filter fields based on selected filter type #1#
         @if (selectedFilterType == "Text")
         {
         <RadzenRow Gap="1rem">
@@ -104,7 +104,7 @@
         </RadzenRow>
         }
 
-        @* Action Buttons *@
+        $1$ Action Buttons #1#
         <RadzenRow Gap="1rem" JustifyContent="JustifyContent.End">
             <RadzenColumn Size="12" SizeMD="auto">
                 <RadzenButton Text="Apply Filters"
@@ -203,4 +203,4 @@ maxValue = null;
 selectedCategories = new List<string>();
 selectedStatuses = new List<string>();
 }
-}
+}*@

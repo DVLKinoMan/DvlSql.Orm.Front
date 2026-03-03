@@ -6,27 +6,27 @@ public interface IDvlService<TModel, TId>
     [Post("/Get/List")]
     Task<List<TModel>> GetListAsync(DvlQueryList queryList);
 
-    [Post("Get/ById")]
+    [Post("/Get/ById")]
     Task<TModel> GetByIdAsync(DvlQueryById<TId> query);
 
-    [Post("Get/ByIds")]
+    [Post("/Get/ByIds")]
     Task<List<TModel>> GetByIdsAsync(DvlQueryByIds<TId> query);
 
-    [Post("Add")]
+    [Post("/Add")]
     Task AddAsync(DvlCommand<TModel> command);
 
-    [Post("Add/Range")]
+    [Post("/Add/Range")]
     Task AddRangeAsync(DvlRangeCommand<TModel> command);
 
-    [Put("Update")]
+    [Put("/Update")]
     Task UpdateAsync(DvlCommand<TModel> command);
 
-    [Put("Update/Range")]
+    [Put("/Update/Range")]
     Task UpdateRangeAsync(DvlRangeCommand<TModel> command);
 
-    [Delete("Remove")]
+    [Delete("/Remove")]
     Task DeleteAsync(DvlCommand<TModel> command);
 
-    [Delete("Remove/Range")]
+    [Delete("/Remove/Range")]
     Task DeleteRangeAsync(DvlRangeCommand<TModel> command);
 }

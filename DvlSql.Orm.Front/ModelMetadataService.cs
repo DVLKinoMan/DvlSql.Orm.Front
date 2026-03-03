@@ -4,15 +4,10 @@ using DvlSql.Orm.Extensions;
 
 namespace DvlSql.Orm.Front;
 
-public class ModelMetadataService : IModelMetadataService
+internal class ModelMetadataService(ILogger<ModelMetadataService> logger) : IModelMetadataService
 {
     private readonly Dictionary<Type, ModelMetadata> _metadataCache = new();
-    private readonly ILogger<IModelMetadataService> _logger;
-
-    public ModelMetadataService(ILogger<ModelMetadataService> logger)
-    {
-        _logger = logger;
-    }
+    private readonly ILogger<IModelMetadataService> _logger = logger;
 
     public void Initialize(IEnumerable<Assembly> assemblies)
     {
