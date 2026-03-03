@@ -1,0 +1,37 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front.Components\\obj\\Debug\\net8.0\\scopedcss\\projectbundle\\DvlSql.Orm.Front.Components.bundle.scp.css",
+      "PackagePath": "staticwebassets\\DvlSql.Orm.Front.Components.69oe2j4jyl.bundle.scp.css"
+    },
+    {
+      "Id": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front.Components\\wwwroot\\background.png",
+      "PackagePath": "staticwebassets\\background.png"
+    },
+    {
+      "Id": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front.Components\\wwwroot\\exampleJsInterop.js",
+      "PackagePath": "staticwebassets\\exampleJsInterop.js"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.DvlSql.Orm.Front.Components.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.DvlSql.Orm.Front.Components.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.DvlSql.Orm.Front.Components.props",
+      "PackagePath": "build\\DvlSql.Orm.Front.Components.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.DvlSql.Orm.Front.Components.props",
+      "PackagePath": "buildMultiTargeting\\DvlSql.Orm.Front.Components.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.DvlSql.Orm.Front.Components.props",
+      "PackagePath": "buildTransitive\\DvlSql.Orm.Front.Components.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="..\buildMultiTargeting\DvlSql.Orm.Front.Components.props" />
+</Project>
