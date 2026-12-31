@@ -1,0 +1,45 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Dd]ebug/
+[Rr]elease/
+[Pp]ublish/
+artifacts/
+*.binlog
+*.log
+
+# IDEs (Rider, Visual Studio, VS Code)
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+*.rsuser
+*.userprefs
+_ReSharper*/
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# Tests and coverage
+[Tt]est[Rr]esult*/
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+# Node
+node_modules/
+
+# Local secrets
+*.pfx
+*.publishsettings
+.env
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*~
