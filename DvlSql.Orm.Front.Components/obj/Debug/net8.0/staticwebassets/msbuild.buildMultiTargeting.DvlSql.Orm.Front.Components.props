@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\DvlSql.Orm.Front.Components.props" />
-</Project>

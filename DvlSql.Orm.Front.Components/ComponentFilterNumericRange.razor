@@ -1,33 +1,21 @@
-@typeparam TItem where TItem : class
-    @typeparam TValue where TValue : struct
+@typeparam TValue where TValue : struct
 
-<div class="filters-panel">
-    <div class="selected-filter-item">
-        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Exact)"></RadzenLabel>
-        <RadzenNumeric TValue="TValue?" Change="@Change" @bind-Value="Filter.Exact"></RadzenNumeric>
-    </div>
-    <div class="selected-filter-item">
-        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Start)"></RadzenLabel>
-        <RadzenNumeric TValue="TValue?" Change="@Change" @bind-Value="Filter.Start"></RadzenNumeric>
-    </div>
-    <div class="selected-filter-item">
-        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.End)"></RadzenLabel>
-        <RadzenNumeric TValue="TValue?" Change="@Change" @bind-Value="Filter.End"></RadzenNumeric>
-    </div>
-</div>
+<RadzenStack Gap="0.5rem">
+    <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+        <RadzenFormField Text="From" Variant="Variant.Outlined" Style="flex: 1 1 7rem; min-width: 0">
+            <RadzenNumeric TValue="TValue?" @bind-Value="Filter.Start" @bind-Value:after="Change.InvokeAsync"/>
+        </RadzenFormField>
+        <RadzenFormField Text="To" Variant="Variant.Outlined" Style="flex: 1 1 7rem; min-width: 0">
+            <RadzenNumeric TValue="TValue?" @bind-Value="Filter.End" @bind-Value:after="Change.InvokeAsync"/>
+        </RadzenFormField>
+    </RadzenStack>
+    <label>
+        <RadzenCheckBox TValue="bool" @bind-Value="Filter.IncludingEnds"/> Include boundaries
+    </label>
+</RadzenStack>
 
 @code {
-    [Parameter]
-    public DvlRangeFilter<TValue> Filter { get; set; } = default!;
+    [Parameter, EditorRequired] public DvlRangeFilter<TValue> Filter { get; set; } = default!;
 
-    [Parameter]
-    public EventCallback<TValue?> Change { get; set; }
-
-    protected override void OnParametersSet()
-    {
-        if (Filter == null)
-            throw new ArgumentNullException(nameof(Filter), "Parameter cannot be null.");
-
-        base.OnParametersSet();
-    }
+    [Parameter] public EventCallback Change { get; set; }
 }

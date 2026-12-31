@@ -1,29 +1,42 @@
-@typeparam TItem where TItem : class
+<RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+    <RadzenFormField Text="Match" Variant="Variant.Outlined" Style="flex: 1 1 8rem; min-width: 0">
+        <RadzenDropDown Data="@Modes" @bind-Value="_mode" @bind-Value:after="UpdateFilterAsync"/>
+    </RadzenFormField>
+    <RadzenFormField Text="Text" Variant="Variant.Outlined" Style="flex: 2 1 10rem; min-width: 0">
+        <RadzenTextBox @bind-Value="_text" @bind-Value:after="UpdateFilterAsync"/>
+    </RadzenFormField>
+</RadzenStack>
 
-<div class="filters-panel">
-    <div class="selected-filter-item">
-        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Exact)"></RadzenLabel>
-        <RadzenTextBox Change="Change" @bind-Value="Filter.Exact"></RadzenTextBox>
-    </div>
-    <div class="selected-filter-item">
-        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Pattern)"></RadzenLabel>
-        <RadzenTextBox Change="Change" @bind-Value="Filter.Pattern"></RadzenTextBox>
-    </div>
-</div>
-
-    
 @code {
-    [Parameter]
-    public DvlPatternStringFilter Filter { get; set; } = default!;
+    private const string Contains = "Contains";
+    private const string StartsWith = "Starts with";
+    private const string EndsWith = "Ends with";
+    private const string EqualTo = "Equals";
+    private static readonly string[] Modes = [Contains, StartsWith, EndsWith, EqualTo];
 
-    [Parameter]
-    public EventCallback<string> Change { get; set; }
+    private string _mode = Contains;
+    private string? _text;
 
-    protected override void OnParametersSet()
+    [Parameter, EditorRequired] public DvlPatternStringFilter Filter { get; set; } = default!;
+
+    [Parameter] public EventCallback Change { get; set; }
+
+    // The text goes to SQL LIKE as it is, so wildcards (% and _) typed by the user work too
+    private Task UpdateFilterAsync()
     {
-        if (Filter == null)
-            throw new ArgumentNullException(nameof(Filter), "Parameter cannot be null.");
+        bool isEmpty = string.IsNullOrEmpty(_text);
 
-        base.OnParametersSet();
+        Filter.Exact = !isEmpty && _mode == EqualTo ? _text : null;
+        Filter.Pattern = isEmpty
+            ? null
+            : _mode switch
+            {
+                Contains => $"%{_text}%",
+                StartsWith => $"{_text}%",
+                EndsWith => $"%{_text}",
+                _ => null
+            };
+
+        return Change.InvokeAsync();
     }
 }

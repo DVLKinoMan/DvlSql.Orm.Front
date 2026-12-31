@@ -29,7 +29,7 @@ internal class ModelMetadataService : IModelMetadataService
 
         foreach (var entityType in entityTypes)
         {
-            var metadata = BuildMetadata(entityType, []);
+            var metadata = BuildMetadata(entityType, [], []);
             _metadataCache[entityType] = metadata;
 
             _logger.LogInformation(
@@ -42,57 +42,55 @@ internal class ModelMetadataService : IModelMetadataService
         _logger.LogInformation("Model metadata cache initialized with {Count} models.", _metadataCache.Count);
     }
 
-    private ModelMetadata BuildMetadata(Type entityType, Dictionary<Type, ModelMetadata> alreadyVisitedTypes,
+    /// <summary>
+    /// Builds metadata for the type. Paths in the result start from the root model, so the result
+    /// of a nested type depends on where it is included and can't be shared between models
+    /// </summary>
+    private static ModelMetadata BuildMetadata(Type entityType, List<PropertyInfo> parents, List<Type> ancestors,
         string? propPathBefore = null)
     {
-        if (_metadataCache.TryGetValue(entityType, out var cacheMetadata))
-            return cacheMetadata;
-
-        if (alreadyVisitedTypes.TryGetValue(entityType, out var buildMetadata))
-            return buildMetadata;
-
         var metadata = new ModelMetadata
         {
             EntityType = entityType,
             EntityName = entityType.Name
         };
 
-        alreadyVisitedTypes.Add(entityType, metadata);
-
+        List<Type> path = [..ancestors, entityType];
         List<(IDvlFilter Filter, int Order)> filters = [];
         List<(SelectMetadata Select, int Order)> selects = [];
         var properties = entityType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
         foreach (var property in properties)
         {
             // Process Filter attributes
-            var filterAttribute = property.GetCustomAttribute<FilterAttribute>();
-            if (filterAttribute != null)
+            foreach (var filterAttribute in property.GetCustomAttributes<FilterAttribute>())
                 filters.Add((GetFilter(property, filterAttribute, propPathBefore), filterAttribute.Order));
 
             // Process Select attributes
             var selectAttribute = property.GetCustomAttribute<SelectAttribute>();
-            if (selectAttribute != null)
-                selects.Add((new SelectMetadata(property, selectAttribute.DisplayName), selectAttribute.Order));
+            if (selectAttribute is { Value: true })
+                selects.Add((new SelectMetadata(property, selectAttribute.DisplayName, parents),
+                    selectAttribute.Order));
 
             // Process Include attributes
             var includeAttribute = property.GetCustomAttribute<IncludeAttribute>();
-            if (includeAttribute != null)
-            {
-                string propPath = GetPropName(property, propPathBefore);
-                metadata.Includes.Add(propPath);
-                if (includeAttribute.WithFilters || includeAttribute.WithSelects || includeAttribute.WithInsideIncludes)
-                {
-                    var propMetadata = BuildMetadata(property.PropertyType.GetRealType(), alreadyVisitedTypes,
-                        propPath);
-                    if (includeAttribute.WithInsideIncludes)
-                        metadata.Includes.AddRange(propMetadata.Includes);
-                    if (includeAttribute.WithFilters)
-                        filters.AddRange(propMetadata.Filters.Select(f => (f, includeAttribute.Order)));
-                    if (includeAttribute.WithSelects)
-                        selects.AddRange(
-                            propMetadata.Selects.Select(f => (f, includeAttribute.Order)));
-                }
-            }
+            var includeType = property.PropertyType.GetRealType();
+            // Models can reference each other, don't follow the cycle
+            if (includeAttribute == null || path.Contains(includeType))
+                continue;
+
+            string propPath = GetPropName(property, propPathBefore);
+            metadata.Includes.Add(propPath);
+
+            var propMetadata = BuildMetadata(includeType, [..parents, property], path, propPath);
+            if (includeAttribute.WithInsideIncludes)
+                metadata.Includes.AddRange(propMetadata.Includes);
+            if (includeAttribute.WithFilters)
+                filters.AddRange(propMetadata.Filters.Select(f => (f, includeAttribute.Order)));
+            if (includeAttribute.WithSelects)
+                selects.AddRange(propMetadata.Selects
+                    // Without inside includes deeper models are not loaded, so there is nothing to show
+                    .Where(s => includeAttribute.WithInsideIncludes || s.Parents.Count == parents.Count + 1)
+                    .Select(s => (s, includeAttribute.Order)));
         }
 
         metadata.Filters = filters
@@ -103,13 +101,13 @@ internal class ModelMetadataService : IModelMetadataService
             .OrderBy(s => s.Order)
             .Select(s => s.Select)
             .ToList();
-        
+
         return metadata;
     }
 
     private static IDvlFilter GetFilter(PropertyInfo propInfo, FilterAttribute filterAttribute,
         string? propPath = null) =>
-        filterAttribute.Type switch
+        (filterAttribute.Type ?? GetDefaultFilterType(propInfo)) switch
         {
             DvlFilterType.PatternString => new DvlPatternStringFilter(null, null,
                 GetPropName(propInfo, propPath),
@@ -119,6 +117,15 @@ internal class ModelMetadataService : IModelMetadataService
             // DvlFilterType.ContainsCollection => new
             _ => throw new NotImplementedException($"Filter type not implemented: {filterAttribute.Type}")
         };
+
+    private static DvlFilterType GetDefaultFilterType(PropertyInfo propInfo)
+    {
+        var type = propInfo.PropertyType.GetRealType();
+
+        return type == typeof(string) ? DvlFilterType.PatternString
+            : type == typeof(bool) ? DvlFilterType.ExactValue
+            : DvlFilterType.Range;
+    }
 
     private static string GetPropName(PropertyInfo propInfo, string? propPath = null)
         => (propPath == null ? string.Empty : $"{propPath}/") +
@@ -161,7 +168,8 @@ internal class ModelMetadataService : IModelMetadataService
                 filterAttribute.DisplayName),
             Type t when t == typeof(DateTime) => new DvlRangeFilter<DateTime>(GetPropName(propInfo, propPath),
                 filterAttribute.DisplayName),
-            Type t when t == typeof(bool) => new DvlRangeFilter<bool>(GetPropName(propInfo, propPath),
+            // There is no range of booleans, only the exact value makes sense
+            Type t when t == typeof(bool) => new DvlExactMatchFilter<bool>(GetPropName(propInfo, propPath),
                 filterAttribute.DisplayName),
             Type t when t == typeof(byte) => new DvlRangeFilter<byte>(GetPropName(propInfo, propPath),
                 filterAttribute.DisplayName),

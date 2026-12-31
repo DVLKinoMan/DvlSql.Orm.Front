@@ -3,11 +3,13 @@
 
 @inject IModelMetadataService _modelMetadataService
 
-<div>
-    @*<ComponentListPageFilters @ref=PageFiltersComponent TItem="TItem" Filter="@Filter" 
-       OnSearchClicked="@SearchClickedAsync" CustomFiltersContent="@CustomFiltersContent">
-    </ComponentListPageFilters>*@
-</div>
+@if (_modelMetadata.Filters.Count > 0)
+{
+    <div style="padding: 1rem 1rem 0">
+        <ComponentListPageFilters Filters="@_modelMetadata.Filters" Loading="@_loading"
+                                  OnFiltersApplied="@ApplyFilterAsync"/>
+    </div>
+}
 
 <div>
     <RadzenRow Gap="1rem" Style="padding: 1rem">
@@ -15,11 +17,13 @@
         <!-- Header -->
         <RadzenColumn Size="12">
             <RadzenStack Orientation="Orientation.Horizontal"
+                         Wrap="FlexWrap.Wrap"
                          AlignItems="AlignItems.Center"
                          JustifyContent="JustifyContent.SpaceBetween">
-                <RadzenText TextStyle="TextStyle.H5">@_modelMetadata?.EntityName</RadzenText>
+                <RadzenText TextStyle="TextStyle.H5">@_modelMetadata.EntityName</RadzenText>
                 <RadzenButton Text="Refresh" Icon="refresh"
                               ButtonStyle="ButtonStyle.Secondary"
+                              Disabled="@_loading"
                               Click="@(_ => LoadDataAsync())"/>
             </RadzenStack>
         </RadzenColumn>
@@ -54,8 +58,7 @@
                             AllowPaging="true"
                             PageSize="20"
                             AllowSorting="true"
-                            AllowFiltering="true"
-                            FilterMode="FilterMode.Simple"
+                            Responsive="true"
                             Style="width: 100%">
                 <Columns>
                     @foreach (var select in _modelMetadata.Selects)
@@ -64,9 +67,8 @@
                         <!-- capture for closure -->
                         <RadzenDataGridColumn TItem="TItem"
                                               Title="@col.DisplayName"
-                                              Property="@col.Property.Name"
-                                              Sortable="true"
-                                              Filterable="true">
+                                              Property="@col.PropertyPath"
+                                              Sortable="@(!col.IsInCollection)">
                             <Template Context="row">
                                 @FormatValue(row, col)
                             </Template>
@@ -82,11 +84,10 @@
 
 @code
 {
-    /*private ComponentListPageFilters<TItem> PageFiltersComponent = default!;*/
-    //private IDvlFilter Filter { get; set; }
     [Parameter] public required IDvlService<TItem, TId> Service { get; set; }
 
-    private ModelMetadata _modelMetadata { get; set; }
+    private ModelMetadata _modelMetadata = default!;
+    private IDvlFilter? _filter;
     private bool _loading = false;
     private string? _error;
     private List<TItem> _data = [];
@@ -95,7 +96,13 @@
     {
         _modelMetadata = _modelMetadataService.GetMetadata<TItem>()
                          ?? throw new InvalidOperationException($"Metadata for model {typeof(TItem).Name} was not filled");
-        return base.OnInitializedAsync();
+        return LoadDataAsync();
+    }
+
+    private Task ApplyFilterAsync(IDvlFilter? filter)
+    {
+        _filter = filter;
+        return LoadDataAsync();
     }
 
     private async Task LoadDataAsync()
@@ -108,15 +115,8 @@
 
             _data = await Service.GetListAsync(new DvlQueryList
             {
-                Filter =
-                    new DvlRangeFilter<int>()
-                    {
-                        Start = 1,
-                        End = 500000000,
-                        IncludingEnds = false,
-                        PropertyPath = "Country/Cities/Density"
-                    },
-                Includes = ["Country/Cities"]
+                Filter = _filter ?? GetMatchAllFilter(),
+                Includes = GetIncludes()
             });
         }
         catch (Exception ex)
@@ -129,22 +129,38 @@
         }
     }
 
-    // Format cell value based on PropertyType from SelectMetadata
-    private string FormatValue(TItem row, SelectMetadata col)
+    // The API requires a filter and fails on an empty one, so "no filter" is a condition true for every Id
+    private static IDvlFilter GetMatchAllFilter()
     {
-        var value = col.Property.GetValue(row);
+        const string id = nameof(DvlSqlEntityBase<TId>.Id);
 
-        if (value == null)
-            return string.Empty;
-
-        return col.Property.PropertyType switch
+        return default(TId) switch
         {
-            var t when t == typeof(DateTime) => Convert.ToDateTime(value).ToString("dd MMM yyyy"),
-            var t when t == typeof(DateOnly) => value.ToString()!,
-            var t when t == typeof(bool) => (bool)value ? "✅" : "❌",
-            var t when t == typeof(decimal) => Convert.ToDecimal(value).ToString("N2"),
-            var t when t == typeof(double) => Convert.ToDouble(value).ToString("N2"),
-            _ => value.ToString() ?? "-"
+            int => new DvlRangeFilter<int>(id, st: int.MinValue),
+            long => new DvlRangeFilter<long>(id, st: long.MinValue),
+            Guid => new DvlAndFilter([new DvlExactMatchFilter<Guid>(id)]) { Not = true },
+            _ when typeof(TId) == typeof(string) => new DvlPatternStringFilter(null, "%", id),
+            _ => throw new NotSupportedException($"Id type is not supported: {typeof(TId).Name}")
         };
     }
+
+    // "Country/Address" loads Country too, so only the longest paths are needed
+    private List<string> GetIncludes() =>
+        _modelMetadata.Includes
+            .Where(i => !_modelMetadata.Includes.Any(other => other.StartsWith($"{i}/", StringComparison.Ordinal)))
+            .Distinct()
+            .ToList();
+
+    private static string FormatValue(TItem row, SelectMetadata col) =>
+        string.Join(", ", col.GetValues(row).Select(FormatValue));
+
+    private static string FormatValue(object value) =>
+        value switch
+        {
+            DateTime d => d.ToString("dd MMM yyyy"),
+            bool b => b ? "✅" : "❌",
+            decimal d => d.ToString("N2"),
+            double d => d.ToString("N2"),
+            _ => value.ToString() ?? "-"
+        };
 }

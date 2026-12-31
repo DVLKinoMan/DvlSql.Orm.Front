@@ -3,8 +3,10 @@ namespace DvlSql.Orm.Front.Web.Models.Persons;
 public class CountryModel : DvlSqlEntityBase<int>
 {
     [Select(true, 0, displayName: "Country Name")]
+    [Filter(DvlFilterType.PatternString, displayName: "Country Name")]
     public string Name { get; set; }
     [Select(true, 0, displayName: "Country Density")]
+    [Filter(DvlFilterType.Range, displayName: "Country Density")]
     public int Density { get; set; }
     public int? AddressId { get; set; }
     [Include]

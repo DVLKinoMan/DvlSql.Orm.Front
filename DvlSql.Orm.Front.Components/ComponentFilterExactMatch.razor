@@ -1,25 +1,43 @@
-@typeparam TItem where TItem : class
-@typeparam TValue
+@typeparam TValue where TValue : struct
 
-<div class="filters-panel">
-    <div class="selected-filter-item">
-        <RadzenLabel class="selected-filter-label" Text="@nameof(Filter.Exact)"></RadzenLabel>
-        <RadzenNumeric TValue="TValue" Change="@Change" @bind-Value="Filter.Exact"></RadzenNumeric>
-    </div>
-</div>
+@if (typeof(TValue) == typeof(bool))
+{
+    <RadzenSelectBar TValue="TValue?" Value="@Value" ValueChanged="@SetValueAsync" aria-label="@Label">
+        <Items>
+            <RadzenSelectBarItem Text="Yes" Value="@true"/>
+            <RadzenSelectBarItem Text="No" Value="@false"/>
+        </Items>
+    </RadzenSelectBar>
+}
+else
+{
+    <RadzenFormField Text="Equals" Variant="Variant.Outlined" Style="width: 100%">
+        @if (typeof(TValue) == typeof(DateTime))
+        {
+            <RadzenDatePicker TValue="TValue?" Value="@Value" ValueChanged="@SetValueAsync"
+                              ShowTime="true" DateFormat="dd/MM/yyyy HH:mm" AllowClear="true"/>
+        }
+        else
+        {
+            <RadzenNumeric TValue="TValue?" Value="@Value" ValueChanged="@SetValueAsync"/>
+        }
+    </RadzenFormField>
+}
 
 @code {
-    [Parameter]
-    public DvlExactMatchFilter<TValue> Filter { get; set; } = default!;
+    [Parameter, EditorRequired] public DvlExactMatchFilter<TValue> Filter { get; set; } = default!;
 
-    [Parameter]
-    public EventCallback<TValue> Change { get; set; }
+    [Parameter] public string? Label { get; set; }
 
-    protected override void OnParametersSet()
+    [Parameter] public bool HasValue { get; set; }
+
+    [Parameter] public EventCallback<bool> HasValueChanged { get; set; }
+
+    private TValue? Value => HasValue ? Filter.Exact : null;
+
+    private Task SetValueAsync(TValue? value)
     {
-        if (Filter == null)
-            throw new ArgumentNullException(nameof(Filter), "Parameter cannot be null.");
-
-        base.OnParametersSet();
+        Filter.Exact = value.GetValueOrDefault();
+        return HasValueChanged.InvokeAsync(value.HasValue);
     }
 }

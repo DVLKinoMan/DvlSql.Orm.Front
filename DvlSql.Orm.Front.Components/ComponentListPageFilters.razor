@@ -1,206 +1,167 @@
-<RadzenCard Class="rz-p-4 rz-mb-4">
-    <RadzenStack Gap="1rem">
-        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3">Filters</RadzenText>
+<RadzenCard>
+    @* Form, so that Enter in any input applies the filters *@
+    <form @onsubmit="ApplyAsync">
+        <div class="filters-header">
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mb-0">Filters</RadzenText>
+            <div class="filters-picker">
+                <RadzenDropDown TValue="IEnumerable<FilterItem>" Data="@_items" TextProperty="@nameof(FilterItem.Name)"
+                                Value="@_picked" ValueChanged="@SetPicked"
+                                Multiple="true" AllowClear="true" AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                MaxSelectedLabels="2" SelectedItemsText="filters picked"
+                                Placeholder="Pick filters..." Style="width: 100%"
+                                InputAttributes="@PickerAttributes"/>
+            </div>
+        </div>
 
-        <RadzenRow Gap="1rem">
-            <RadzenColumn Size="12" SizeMD="6" SizeLG="4">
-                <RadzenFormField Text="Filter Type" Variant="Variant.Outlined">
-                    <RadzenDropDown @bind-Value="@selectedFilterType"
-                                    Data="@filterTypes"
-                                    Change="@OnFilterTypeChanged"
-                                    Style="width: 100%;"
-                                    Name="FilterType"/>
-                </RadzenFormField>
-            </RadzenColumn>
-        </RadzenRow>
-
-        $1$ Dynamic filter fields based on selected filter type #1#
-        @if (selectedFilterType == "Text")
+        @if (_picked.Count > 0)
         {
-        <RadzenRow Gap="1rem">
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Search Text" Variant="Variant.Outlined">
-                    <RadzenTextBox @bind-Value="@textSearchValue"
-                                   Placeholder="Enter text to search..."
-                                   Style="width: 100%;"/>
-                </RadzenFormField>
-            </RadzenColumn>
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Match Type" Variant="Variant.Outlined">
-                    <RadzenDropDown @bind-Value="@textMatchType"
-                                    Data="@matchTypes"
-                                    Style="width: 100%;"/>
-                </RadzenFormField>
-            </RadzenColumn>
-        </RadzenRow>
-        }
-        else if (selectedFilterType == "Date Range")
-        {
-        <RadzenRow Gap="1rem">
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Start Date" Variant="Variant.Outlined">
-                    <RadzenDatePicker @bind-Value="@startDate"
-                                      DateFormat="dd/MM/yyyy"
-                                      Style="width: 100%;"
-                                      ShowTime="false"/>
-                </RadzenFormField>
-            </RadzenColumn>
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="End Date" Variant="Variant.Outlined">
-                    <RadzenDatePicker @bind-Value="@endDate"
-                                      DateFormat="dd/MM/yyyy"
-                                      Style="width: 100%;"
-                                      ShowTime="false"/>
-                </RadzenFormField>
-            </RadzenColumn>
-        </RadzenRow>
-        }
-        else if (selectedFilterType == "Number Range")
-        {
-        <RadzenRow Gap="1rem">
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Minimum Value" Variant="Variant.Outlined">
-                    <RadzenNumeric @bind-Value="@minValue"
-                                   Style="width: 100%;"
-                                   Placeholder="Min"/>
-                </RadzenFormField>
-            </RadzenColumn>
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Maximum Value" Variant="Variant.Outlined">
-                    <RadzenNumeric @bind-Value="@maxValue"
-                                   Style="width: 100%;"
-                                   Placeholder="Max"/>
-                </RadzenFormField>
-            </RadzenColumn>
-        </RadzenRow>
-        }
-        else if (selectedFilterType == "Category")
-        {
-        <RadzenRow Gap="1rem">
-            <RadzenColumn Size="12" SizeMD="6">
-                <RadzenFormField Text="Select Categories" Variant="Variant.Outlined">
-                    <RadzenDropDown @bind-Value="@selectedCategories"
-                                    Data="@availableCategories"
-                                    Multiple="true"
-                                    AllowClear="true"
-                                    Placeholder="Choose categories..."
-                                    Chips="true"
-                                    Style="width: 100%;"/>
-                </RadzenFormField>
-            </RadzenColumn>
-        </RadzenRow>
-        }
-        else if (selectedFilterType == "Status")
-        {
-        <RadzenRow Gap="1rem">
-            <RadzenColumn Size="12">
-                <RadzenFormField Text="Status Options" Variant="Variant.Outlined">
-                    <RadzenCheckBoxList @bind-Value="@selectedStatuses"
-                                        Data="@statusOptions"
-                                        Orientation="Orientation.Horizontal"
-                                        Gap="1rem"/>
-                </RadzenFormField>
-            </RadzenColumn>
-        </RadzenRow>
+            <div class="filters-list">
+                @foreach (var item in _picked)
+                {
+                    <div class="filters-item" role="group" aria-label="@item.Name" @key="item.Filter">
+                        <div class="filters-item-header">
+                            <strong>@item.Name</strong>
+                            <RadzenButton Icon="close" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
+                                          Size="ButtonSize.Small" Click="@(() => Remove(item))"
+                                          title="@($"Remove {item.Name} filter")"
+                                          aria-label="@($"Remove {item.Name} filter")"/>
+                        </div>
+                        @switch (item.Filter)
+                        {
+                            case DvlPatternStringFilter f:
+                                <ComponentFilterPatternString Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                            case DvlExactMatchFilter<string> f:
+                                <RadzenFormField Text="Equals" Variant="Variant.Outlined" Style="width: 100%">
+                                    <RadzenTextBox Value="@f.Exact"
+                                                   ValueChanged="@((string? v) => f.Exact = string.IsNullOrEmpty(v) ? null : v)"/>
+                                </RadzenFormField>
+                                break;
+                            case DvlExactMatchFilter<int> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<long> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<double> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<decimal> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<byte> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<bool> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<DateTime> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlRangeFilter<int> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                            case DvlRangeFilter<long> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                            case DvlRangeFilter<double> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                            case DvlRangeFilter<decimal> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                            case DvlRangeFilter<byte> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                            case DvlRangeFilter<DateTime> f:
+                                <ComponentFilterDateTimeRange Filter="@f" Change="@StateHasChanged"/>
+                                break;
+                        }
+                        @if (item.HasError)
+                        {
+                            <div class="filters-error" role="alert">"From" must not be greater than "To".</div>
+                        }
+                    </div>
+                }
+            </div>
         }
 
-        $1$ Action Buttons #1#
-        <RadzenRow Gap="1rem" JustifyContent="JustifyContent.End">
-            <RadzenColumn Size="12" SizeMD="auto">
-                <RadzenButton Text="Apply Filters"
-                              Icon="filter_list"
-                              Click="@ApplyFilters"
-                              ButtonStyle="ButtonStyle.Primary"
-                              Style="width: 100%;"/>
-            </RadzenColumn>
-            <RadzenColumn Size="12" SizeMD="auto">
-                <RadzenButton Text="Reset"
-                              Icon="refresh"
-                              Click="@ResetFilters"
-                              ButtonStyle="ButtonStyle.Light"
-                              Style="width: 100%;"/>
-            </RadzenColumn>
-        </RadzenRow>
-    </RadzenStack>
+        <div class="filters-actions">
+            <RadzenButton Text="Reset" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                          Disabled="@Loading" Click="@ResetAsync"/>
+            <RadzenButton Text="Apply" Icon="filter_list" ButtonStyle="ButtonStyle.Primary"
+                          ButtonType="ButtonType.Submit" Disabled="@(Loading || HasErrors)"/>
+        </div>
+    </form>
 </RadzenCard>
 
 @code {
-// Filter type selection
-private string selectedFilterType = "Text";
-private List<string> filterTypes = new() { "Text", "Date Range", "Number Range", "Category", "Status" };
+    private static readonly IReadOnlyDictionary<string, object> PickerAttributes =
+        new Dictionary<string, object> { ["aria-label"] = "Pick filters" };
 
-// Text filter fields
-private string textSearchValue = string.Empty;
-private string textMatchType = "Contains";
-private List<string> matchTypes = new() { "Contains", "Equals", "Starts With", "Ends With" };
+    private IReadOnlyList<IDvlFilter>? _source;
+    private List<FilterItem> _items = [];
+    private List<FilterItem> _picked = [];
 
-// Date range filter fields
-private DateTime? startDate;
-private DateTime? endDate;
+    /// <summary>
+    /// Filters the user can pick from. They are used as templates and are never changed
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<IDvlFilter> Filters { get; set; } = [];
 
-// Number range filter fields
-private decimal? minValue;
-private decimal? maxValue;
+    /// <summary>
+    /// Raised on Apply and Reset with the combined filter, or null when nothing is filtered
+    /// </summary>
+    [Parameter]
+    public EventCallback<IDvlFilter?> OnFiltersApplied { get; set; }
 
-// Category filter fields
-private IEnumerable<string> selectedCategories = new List<string>();
-private List<string> availableCategories = new() { "Electronics", "Clothing", "Books", "Food", "Sports", "Home & Garden" };
+    [Parameter] public bool Loading { get; set; }
 
-// Status filter fields
-private IEnumerable<string> selectedStatuses = new List<string>();
-private List<string> statusOptions = new() { "Active", "Pending", "Completed", "Cancelled" };
+    private bool HasErrors => _picked.Any(i => i.HasError);
 
-// Events
-[Parameter]
-public EventCallback<FilterModel> OnFiltersApplied { get; set; }
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_source, Filters))
+            return;
 
-protected override void OnInitialized()
-{
-// Set default dates
-startDate = DateTime.Today.AddMonths(-1);
-endDate = DateTime.Today;
-}
+        _source = Filters;
+        _items = Filters.Select(f => new FilterItem(f)).ToList();
+        _picked = [];
+    }
 
-private void OnFilterTypeChanged(object value)
-{
-// Reset fields when filter type changes
-textSearchValue = string.Empty;
-startDate = DateTime.Today.AddMonths(-1);
-endDate = DateTime.Today;
-minValue = null;
-maxValue = null;
-selectedCategories = new List<string>();
-selectedStatuses = new List<string>();
-}
+    private void SetPicked(IEnumerable<FilterItem>? picked)
+    {
+        var newPicked = picked?.ToList() ?? [];
 
-private async Task ApplyFilters()
-{
-var filterModel = new FilterModel
-{
-FilterType = selectedFilterType,
-TextSearchValue = textSearchValue,
-TextMatchType = textMatchType,
-StartDate = startDate,
-EndDate = endDate,
-MinValue = minValue,
-MaxValue = maxValue,
-SelectedCategories = selectedCategories.ToList(),
-SelectedStatuses = selectedStatuses.ToList()
-};
+        // Forget values of the removed filters, so they are empty when picked again
+        foreach (var item in _picked.Except(newPicked))
+            item.Reset();
 
-await OnFiltersApplied.InvokeAsync(filterModel);
-}
+        _picked = newPicked;
+    }
 
-private void ResetFilters()
-{
-selectedFilterType = "Text";
-textSearchValue = string.Empty;
-textMatchType = "Contains";
-startDate = DateTime.Today.AddMonths(-1);
-endDate = DateTime.Today;
-minValue = null;
-maxValue = null;
-selectedCategories = new List<string>();
-selectedStatuses = new List<string>();
-}
+    private void Remove(FilterItem item) => SetPicked(_picked.Where(i => i != item));
+
+    private Task ResetAsync()
+    {
+        SetPicked([]);
+        return ApplyAsync();
+    }
+
+    private async Task ApplyAsync()
+    {
+        // Enter submits the form even when the button is disabled by the last edit
+        if (Loading || HasErrors)
+            return;
+
+        var filters = _picked.Where(i => i.IsFilled).Select(i => i.ToFilter()).ToList();
+
+        await OnFiltersApplied.InvokeAsync(filters.Count switch
+        {
+            0 => null,
+            1 => filters[0],
+            _ => new DvlAndFilter(filters)
+        });
+    }
 }
