@@ -1,6 +1,55 @@
-﻿.my-component {
-    border: 2px dashed red;
-    padding: 1em;
-    margin: 1em 0;
-    background-image: url('background.png');
+/* Show full column names and values: wrap to several lines instead of cutting with dots */
+.grid ::deep .rz-column-title,
+.grid ::deep .rz-column-title-content,
+.grid ::deep .rz-cell-data {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+}
+
+/* The second one is the column name next to the value, when rows are stacked on small screens */
+.grid ::deep th .rz-column-title-content,
+.grid ::deep td .rz-column-title {
+    font-weight: 700;
+}
+
+.grid ::deep th .rz-column-title-content {
+    text-align: center;
+}
+
+@media (min-width: 768px) {
+    /* Keep words whole: when columns don't fit, the grid scrolls inside itself */
+    .grid ::deep .rz-grid-table {
+        min-width: calc(var(--columns) * 7rem);
+    }
+}
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.pager-info {
+    text-align: center;
+}
+
+.pager-size {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: 1rem;
+}
+
+@media (max-width: 575.98px) {
+    /* Page size goes to its own line */
+    .pager-size {
+        flex-basis: 100%;
+        justify-content: center;
+        margin-left: 0;
+    }
 }

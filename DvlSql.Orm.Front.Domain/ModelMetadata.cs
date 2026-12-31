@@ -8,6 +8,15 @@ public class ModelMetadata
 {
     public Type EntityType { get; set; } = typeof(object);
     public string EntityName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Plural name to show to the user: "Persons" for PersonModel, "Countries" for CountryModel
+    /// </summary>
+    public string DisplayName => ToPlural(
+        EntityName.Length > ModelSuffix.Length && EntityName.EndsWith(ModelSuffix, StringComparison.Ordinal)
+            ? EntityName[..^ModelSuffix.Length]
+            : EntityName);
+
     public List<SelectMetadata> Selects { get; set; } = [];
 
     /// <summary>
@@ -16,6 +25,16 @@ public class ModelMetadata
     public List<IDvlFilter> Filters { get; set; } = [];
 
     public List<string> Includes { get; set; } = [];
+
+    private const string ModelSuffix = "Model";
+
+    private static string ToPlural(string name) =>
+        name switch
+        {
+            [.., not ('a' or 'e' or 'i' or 'o' or 'u'), 'y'] => $"{name[..^1]}ies",
+            [.., 's' or 'x' or 'z'] or [.., 'c' or 's', 'h'] => $"{name}es",
+            _ => $"{name}s"
+        };
 }
 
 /// <param name="propInfo">Property to show</param>

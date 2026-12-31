@@ -20,63 +20,82 @@
                          Wrap="FlexWrap.Wrap"
                          AlignItems="AlignItems.Center"
                          JustifyContent="JustifyContent.SpaceBetween">
-                <RadzenText TextStyle="TextStyle.H5">@_modelMetadata.EntityName</RadzenText>
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H1" class="rz-mb-0">@(Title ?? _modelMetadata.DisplayName)</RadzenText>
                 <RadzenButton Text="Refresh" Icon="refresh"
                               ButtonStyle="ButtonStyle.Secondary"
                               Disabled="@_loading"
-                              Click="@(_ => LoadDataAsync())"/>
+                              Click="@(_ => LoadPageAsync(_pageIndex))"/>
             </RadzenStack>
         </RadzenColumn>
 
-        <!-- Loading -->
-        @if (_loading)
+        @if (_error != null)
+        {
+            <RadzenColumn Size="12">
+                <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">
+                    @_error
+                </RadzenAlert>
+            </RadzenColumn>
+        }
+
+        @if (_data.Count > 0)
+        {
+            <RadzenColumn Size="12">
+                <div class="grid" style="--columns: @_modelMetadata.Selects.Count">
+                    <RadzenDataGrid Data="@_data"
+                                    TItem="TItem"
+                                    IsLoading="@_loading"
+                                    AllowSorting="true"
+                                    Responsive="true"
+                                    Style="width: 100%">
+                        <Columns>
+                            @foreach (var col in _modelMetadata.Selects)
+                            {
+                                <RadzenDataGridColumn TItem="TItem"
+                                                      Title="@col.DisplayName"
+                                                      Property="@col.PropertyPath"
+                                                      TextAlign="TextAlign.Center"
+                                                      WhiteSpace="WhiteSpace.Wrap"
+                                                      Sortable="@(!col.IsInCollection)">
+                                    <Template Context="row">
+                                        @FormatValue(row, col)
+                                    </Template>
+                                </RadzenDataGridColumn>
+                            }
+                        </Columns>
+                    </RadzenDataGrid>
+                </div>
+
+                <nav class="pager" aria-label="Pages">
+                    <RadzenButton Icon="first_page" Variant="Variant.Text" title="First page" aria-label="First page"
+                                  Disabled="@(_loading || _pageIndex == 0)" Click="@(() => LoadPageAsync(0))"/>
+                    <RadzenButton Icon="chevron_left" Variant="Variant.Text" title="Previous page" aria-label="Previous page"
+                                  Disabled="@(_loading || _pageIndex == 0)" Click="@(() => LoadPageAsync(_pageIndex - 1))"/>
+                    <span class="pager-info" aria-live="polite">
+                        Page <strong>@(_pageIndex + 1)</strong>
+                        (rows @(_pageIndex * _pageSize + 1)–@(_pageIndex * _pageSize + _data.Count))
+                    </span>
+                    <RadzenButton Icon="chevron_right" Variant="Variant.Text" title="Next page" aria-label="Next page"
+                                  Disabled="@(_loading || !_hasNextPage)" Click="@(() => LoadPageAsync(_pageIndex + 1))"/>
+                    <label class="pager-size">
+                        Rows per page
+                        <RadzenDropDown TValue="int" Data="@PageSizes" Value="@_pageSize" Disabled="@_loading"
+                                        ValueChanged="@((int size) => SetPageSizeAsync(size))" Style="width: 5.5rem"/>
+                    </label>
+                </nav>
+            </RadzenColumn>
+        }
+        else if (_loading)
         {
             <RadzenColumn Size="12" Style="display:flex; justify-content:center">
                 <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate"
                                            ProgressBarStyle="ProgressBarStyle.Primary"/>
             </RadzenColumn>
         }
-        else if (_error != null)
+        else if (_error == null)
         {
-        <RadzenColumn Size="12">
-            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true">
-                @_error
-            </RadzenAlert>
-        </RadzenColumn>
-        }
-        else if (_data.Count == 0)
-        {
-        <RadzenColumn Size="12">
-            <RadzenAlert AlertStyle="AlertStyle.Info">No data found.</RadzenAlert>
-        </RadzenColumn>
-        }
-        else
-        {
-        <RadzenColumn Size="12">
-            <RadzenDataGrid Data="@_data"
-                            TItem="TItem"
-                            AllowPaging="true"
-                            PageSize="20"
-                            AllowSorting="true"
-                            Responsive="true"
-                            Style="width: 100%">
-                <Columns>
-                    @foreach (var select in _modelMetadata.Selects)
-                    {
-                        var col = select;
-                        <!-- capture for closure -->
-                        <RadzenDataGridColumn TItem="TItem"
-                                              Title="@col.DisplayName"
-                                              Property="@col.PropertyPath"
-                                              Sortable="@(!col.IsInCollection)">
-                            <Template Context="row">
-                                @FormatValue(row, col)
-                            </Template>
-                        </RadzenDataGridColumn>
-                    }
-                </Columns>
-            </RadzenDataGrid>
-        </RadzenColumn>
+            <RadzenColumn Size="12">
+                <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false">No data found.</RadzenAlert>
+            </RadzenColumn>
         }
 
     </RadzenRow>
@@ -84,28 +103,54 @@
 
 @code
 {
+    private static readonly int[] PageSizes = [10, 20, 50, 100];
+
     [Parameter] public required IDvlService<TItem, TId> Service { get; set; }
+
+    /// <summary>
+    /// Title above the grid, by default the plural name of the model
+    /// </summary>
+    [Parameter] public string? Title { get; set; }
 
     private ModelMetadata _modelMetadata = default!;
     private IDvlFilter? _filter;
     private bool _loading = false;
     private string? _error;
     private List<TItem> _data = [];
+    private int _pageIndex;
+    private int _pageSize = 20;
+    private bool _hasNextPage;
 
     protected override Task OnInitializedAsync()
     {
         _modelMetadata = _modelMetadataService.GetMetadata<TItem>()
                          ?? throw new InvalidOperationException($"Metadata for model {typeof(TItem).Name} was not filled");
-        return LoadDataAsync();
+        return LoadPageAsync(0);
     }
 
     private Task ApplyFilterAsync(IDvlFilter? filter)
     {
         _filter = filter;
-        return LoadDataAsync();
+        return ReloadAsync();
     }
 
-    private async Task LoadDataAsync()
+    private Task SetPageSizeAsync(int pageSize)
+    {
+        _pageSize = pageSize;
+        return ReloadAsync();
+    }
+
+    private Task ReloadAsync()
+    {
+        // Old rows don't match the new query, don't keep them even if it fails
+        _data = [];
+        _pageIndex = 0;
+        _hasNextPage = false;
+
+        return LoadPageAsync(0);
+    }
+
+    private async Task LoadPageAsync(int pageIndex)
     {
         try
         {
@@ -113,11 +158,23 @@
             _error = null;
             StateHasChanged();
 
-            _data = await Service.GetListAsync(new DvlQueryList
+            var data = await GetListAsync(pageIndex, _pageSize, GetIncludes());
+
+            // Rows could be deleted since the page was opened
+            if (data.Count == 0 && pageIndex > 0)
             {
-                Filter = _filter ?? GetMatchAllFilter(),
-                Includes = GetIncludes()
-            });
+                pageIndex = 0;
+                data = await GetListAsync(pageIndex, _pageSize, GetIncludes());
+            }
+
+            // The API doesn't return the total count, so check if there is a row right after this page
+            bool hasNextPage = data.Count == _pageSize
+                               && (await GetListAsync((pageIndex + 1) * _pageSize, 1, [])).Count > 0;
+
+            // Changed only when everything is loaded, after an error the current page stays
+            _data = data;
+            _pageIndex = pageIndex;
+            _hasNextPage = hasNextPage;
         }
         catch (Exception ex)
         {
@@ -128,6 +185,15 @@
             _loading = false;
         }
     }
+
+    private Task<List<TItem>> GetListAsync(int pageIndex, int pageSize, List<string> includes) =>
+        Service.GetListAsync(new DvlQueryList
+        {
+            Filter = _filter ?? GetMatchAllFilter(),
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            Includes = includes
+        });
 
     // The API requires a filter and fails on an empty one, so "no filter" is a condition true for every Id
     private static IDvlFilter GetMatchAllFilter()
