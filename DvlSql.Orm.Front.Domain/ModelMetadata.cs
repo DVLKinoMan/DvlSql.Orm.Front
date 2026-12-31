@@ -1,5 +1,5 @@
 using System.Reflection;
-using DvlSql.Orm.Extensions;
+using Dvali.Orm.Extensions;
 
 namespace DvlSql.Orm.Front.Domain;
 

@@ -1,7 +1,58 @@
 {
-  "version": 3,
+  "version": 4,
   "targets": {
     "net8.0": {
+      "Dvali.Orm/1.0.0": {
+        "type": "package",
+        "dependencies": {
+          "DvlSql": "4.3.12",
+          "DvlSql.Domain": "1.0.0",
+          "DvlSql.Extensions": "4.3.12",
+          "Microsoft.Extensions.Options": "9.0.0"
+        },
+        "compile": {
+          "lib/net8.0/Dvali.Orm.dll": {}
+        },
+        "runtime": {
+          "lib/net8.0/Dvali.Orm.dll": {}
+        }
+      },
+      "DvlSql/4.3.12": {
+        "type": "package",
+        "dependencies": {
+          "SystemNET.Exts": "3.3.2"
+        },
+        "compile": {
+          "lib/net8.0/DvlSql.dll": {}
+        },
+        "runtime": {
+          "lib/net8.0/DvlSql.dll": {}
+        }
+      },
+      "DvlSql.Domain/1.0.0": {
+        "type": "package",
+        "dependencies": {
+          "DvlSql": "4.3.12"
+        },
+        "compile": {
+          "lib/net8.0/DvlSql.Domain.dll": {}
+        },
+        "runtime": {
+          "lib/net8.0/DvlSql.Domain.dll": {}
+        }
+      },
+      "DvlSql.Extensions/4.3.12": {
+        "type": "package",
+        "dependencies": {
+          "DvlSql": "4.3.12"
+        },
+        "compile": {
+          "lib/net8.0/DvlSql.Extensions.dll": {}
+        },
+        "runtime": {
+          "lib/net8.0/DvlSql.Extensions.dll": {}
+        }
+      },
       "Microsoft.AspNetCore.Authorization/8.0.23": {
         "type": "package",
         "dependencies": {
@@ -189,7 +240,7 @@
           "buildTransitive/net6.0/_._": {}
         }
       },
-      "Microsoft.Extensions.DependencyInjection.Abstractions/8.0.2": {
+      "Microsoft.Extensions.DependencyInjection.Abstractions/9.0.0": {
         "type": "package",
         "compile": {
           "lib/net8.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
@@ -202,7 +253,7 @@
           }
         },
         "build": {
-          "buildTransitive/net6.0/_._": {}
+          "buildTransitive/net8.0/_._": {}
         }
       },
       "Microsoft.Extensions.Diagnostics/8.0.1": {
@@ -352,11 +403,11 @@
           "buildTransitive/net6.0/Microsoft.Extensions.Logging.Abstractions.targets": {}
         }
       },
-      "Microsoft.Extensions.Options/8.0.2": {
+      "Microsoft.Extensions.Options/9.0.0": {
         "type": "package",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "8.0.0",
-          "Microsoft.Extensions.Primitives": "8.0.0"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "9.0.0",
+          "Microsoft.Extensions.Primitives": "9.0.0"
         },
         "compile": {
           "lib/net8.0/Microsoft.Extensions.Options.dll": {
@@ -369,7 +420,7 @@
           }
         },
         "build": {
-          "buildTransitive/net6.0/Microsoft.Extensions.Options.targets": {}
+          "buildTransitive/net8.0/Microsoft.Extensions.Options.targets": {}
         }
       },
       "Microsoft.Extensions.Options.ConfigurationExtensions/8.0.0": {
@@ -395,7 +446,7 @@
           "buildTransitive/net6.0/_._": {}
         }
       },
-      "Microsoft.Extensions.Primitives/8.0.0": {
+      "Microsoft.Extensions.Primitives/9.0.0": {
         "type": "package",
         "compile": {
           "lib/net8.0/Microsoft.Extensions.Primitives.dll": {
@@ -408,7 +459,7 @@
           }
         },
         "build": {
-          "buildTransitive/net6.0/_._": {}
+          "buildTransitive/net8.0/_._": {}
         }
       },
       "Microsoft.JSInterop/8.0.23": {
@@ -497,6 +548,15 @@
           "buildTransitive/net6.0/_._": {}
         }
       },
+      "SystemNET.Exts/3.3.2": {
+        "type": "package",
+        "compile": {
+          "lib/net8.0/System.Exts.dll": {}
+        },
+        "runtime": {
+          "lib/net8.0/System.Exts.dll": {}
+        }
+      },
       "DvlSql.Orm.Front/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v8.0",
@@ -519,6 +579,8 @@
         "type": "project",
         "framework": ".NETCoreApp,Version=v8.0",
         "dependencies": {
+          "Dvali.Orm": "1.0.0",
+          "DvlSql.Domain": "1.0.0",
           "Refit": "8.0.0"
         },
         "compile": {
@@ -531,6 +593,62 @@
     }
   },
   "libraries": {
+    "Dvali.Orm/1.0.0": {
+      "sha512": "/VMerqh7aeBzG4yhGqhivY7ArNF3dkmDN8Fh1st9dSs8+rqifeMbWQtyFlPQPYHIf29idgJHM2aZFpNeHVmzSw==",
+      "type": "package",
+      "path": "dvali.orm/1.0.0",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "dvali.orm.1.0.0.nupkg.sha512",
+        "dvali.orm.nuspec",
+        "lib/net8.0/Dvali.Orm.dll",
+        "license.txt"
+      ]
+    },
+    "DvlSql/4.3.12": {
+      "sha512": "ZftfDoTojhPM7y7nMXWdOE+3bHv6fAymkt+GB4VCLUKnvNVlfzCEz1BUnXz/gocSqqANdMkZ2kOlzV2eLFBcIQ==",
+      "type": "package",
+      "path": "dvlsql/4.3.12",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Readme.md",
+        "dvlsql.4.3.12.nupkg.sha512",
+        "dvlsql.nuspec",
+        "lib/net8.0/DvlSql.dll",
+        "license.txt"
+      ]
+    },
+    "DvlSql.Domain/1.0.0": {
+      "sha512": "IHZw1In1BsONLeZAF4k09/UHWPtix83PHbsBPxzoBEyyn7OjLfSc/L0LCJRzYl/ChrGhrvbGlVklrkjrNTTXyA==",
+      "type": "package",
+      "path": "dvlsql.domain/1.0.0",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "dvlsql.domain.1.0.0.nupkg.sha512",
+        "dvlsql.domain.nuspec",
+        "lib/net8.0/DvlSql.Domain.dll",
+        "license.txt"
+      ]
+    },
+    "DvlSql.Extensions/4.3.12": {
+      "sha512": "/LhT0xSZxmJvv52HUmHcHx2RZU97j1HVhax6MX5L/B+i0j83wxr4N4GIUEQpMlDBjR8vKXg3XWDu3jJ+Hh/Oiw==",
+      "type": "package",
+      "path": "dvlsql.extensions/4.3.12",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Readme.md",
+        "dvlsql.extensions.4.3.12.nupkg.sha512",
+        "dvlsql.extensions.nuspec",
+        "lib/net8.0/DvlSql.Extensions.dll",
+        "license.txt"
+      ]
+    },
     "Microsoft.AspNetCore.Authorization/8.0.23": {
       "sha512": "U01NoHXo3BqNwrHictnqkfntNAYCRsovNF6g4knJu0kDztTJLYY7N+p75uK69cvnUeysFlDY2A/LQ0p/HBrn5w==",
       "type": "package",
@@ -793,10 +911,10 @@
         "useSharedDesignerContext.txt"
       ]
     },
-    "Microsoft.Extensions.DependencyInjection.Abstractions/8.0.2": {
-      "sha512": "3iE7UF7MQkCv1cxzCahz+Y/guQbTqieyxyaWKhrRO91itI9cOKO76OHeQDahqG4MmW5umr3CcCvGmK92lWNlbg==",
+    "Microsoft.Extensions.DependencyInjection.Abstractions/9.0.0": {
+      "sha512": "+6f2qv2a3dLwd5w6JanPIPs47CxRbnk+ZocMJUhv9NxP88VlOcJYZs9jY+MYSjxvady08bUZn6qgiNh7DadGgg==",
       "type": "package",
-      "path": "microsoft.extensions.dependencyinjection.abstractions/8.0.2",
+      "path": "microsoft.extensions.dependencyinjection.abstractions/9.0.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -806,21 +924,19 @@
         "THIRD-PARTY-NOTICES.TXT",
         "buildTransitive/net461/Microsoft.Extensions.DependencyInjection.Abstractions.targets",
         "buildTransitive/net462/_._",
-        "buildTransitive/net6.0/_._",
+        "buildTransitive/net8.0/_._",
         "buildTransitive/netcoreapp2.0/Microsoft.Extensions.DependencyInjection.Abstractions.targets",
         "lib/net462/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "lib/net462/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
-        "lib/net6.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
-        "lib/net6.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
-        "lib/net7.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
-        "lib/net7.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
         "lib/net8.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "lib/net8.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
+        "lib/net9.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+        "lib/net9.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
         "lib/netstandard2.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "lib/netstandard2.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
         "lib/netstandard2.1/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
         "lib/netstandard2.1/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
-        "microsoft.extensions.dependencyinjection.abstractions.8.0.2.nupkg.sha512",
+        "microsoft.extensions.dependencyinjection.abstractions.9.0.0.nupkg.sha512",
         "microsoft.extensions.dependencyinjection.abstractions.nuspec",
         "useSharedDesignerContext.txt"
       ]
@@ -1078,10 +1194,10 @@
         "useSharedDesignerContext.txt"
       ]
     },
-    "Microsoft.Extensions.Options/8.0.2": {
-      "sha512": "dWGKvhFybsaZpGmzkGCbNNwBD1rVlWzrZKANLW/CcbFJpCEceMCGzT7zZwHOGBCbwM0SzBuceMj5HN1LKV1QqA==",
+    "Microsoft.Extensions.Options/9.0.0": {
+      "sha512": "y2146b3jrPI3Q0lokKXdKLpmXqakYbDIPDV6r3M8SqvSf45WwOTzkyfDpxnZXJsJQEpAsAqjUq5Pu8RCJMjubg==",
       "type": "package",
-      "path": "microsoft.extensions.options/8.0.2",
+      "path": "microsoft.extensions.options/9.0.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -1105,22 +1221,20 @@
         "analyzers/dotnet/roslyn4.4/cs/zh-Hant/Microsoft.Extensions.Options.SourceGeneration.resources.dll",
         "buildTransitive/net461/Microsoft.Extensions.Options.targets",
         "buildTransitive/net462/Microsoft.Extensions.Options.targets",
-        "buildTransitive/net6.0/Microsoft.Extensions.Options.targets",
+        "buildTransitive/net8.0/Microsoft.Extensions.Options.targets",
         "buildTransitive/netcoreapp2.0/Microsoft.Extensions.Options.targets",
         "buildTransitive/netstandard2.0/Microsoft.Extensions.Options.targets",
         "lib/net462/Microsoft.Extensions.Options.dll",
         "lib/net462/Microsoft.Extensions.Options.xml",
-        "lib/net6.0/Microsoft.Extensions.Options.dll",
-        "lib/net6.0/Microsoft.Extensions.Options.xml",
-        "lib/net7.0/Microsoft.Extensions.Options.dll",
-        "lib/net7.0/Microsoft.Extensions.Options.xml",
         "lib/net8.0/Microsoft.Extensions.Options.dll",
         "lib/net8.0/Microsoft.Extensions.Options.xml",
+        "lib/net9.0/Microsoft.Extensions.Options.dll",
+        "lib/net9.0/Microsoft.Extensions.Options.xml",
         "lib/netstandard2.0/Microsoft.Extensions.Options.dll",
         "lib/netstandard2.0/Microsoft.Extensions.Options.xml",
         "lib/netstandard2.1/Microsoft.Extensions.Options.dll",
         "lib/netstandard2.1/Microsoft.Extensions.Options.xml",
-        "microsoft.extensions.options.8.0.2.nupkg.sha512",
+        "microsoft.extensions.options.9.0.0.nupkg.sha512",
         "microsoft.extensions.options.nuspec",
         "useSharedDesignerContext.txt"
       ]
@@ -1155,10 +1269,10 @@
         "useSharedDesignerContext.txt"
       ]
     },
-    "Microsoft.Extensions.Primitives/8.0.0": {
-      "sha512": "bXJEZrW9ny8vjMF1JV253WeLhpEVzFo1lyaZu1vQ4ZxWUlVvknZ/+ftFgVheLubb4eZPSwwxBeqS1JkCOjxd8g==",
+    "Microsoft.Extensions.Primitives/9.0.0": {
+      "sha512": "N3qEBzmLMYiASUlKxxFIISP4AiwuPTHF5uCh+2CWSwwzAJiIYx0kBJsS30cp1nvhSySFAVi30jecD307jV+8Kg==",
       "type": "package",
-      "path": "microsoft.extensions.primitives/8.0.0",
+      "path": "microsoft.extensions.primitives/9.0.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -1168,19 +1282,17 @@
         "THIRD-PARTY-NOTICES.TXT",
         "buildTransitive/net461/Microsoft.Extensions.Primitives.targets",
         "buildTransitive/net462/_._",
-        "buildTransitive/net6.0/_._",
+        "buildTransitive/net8.0/_._",
         "buildTransitive/netcoreapp2.0/Microsoft.Extensions.Primitives.targets",
         "lib/net462/Microsoft.Extensions.Primitives.dll",
         "lib/net462/Microsoft.Extensions.Primitives.xml",
-        "lib/net6.0/Microsoft.Extensions.Primitives.dll",
-        "lib/net6.0/Microsoft.Extensions.Primitives.xml",
-        "lib/net7.0/Microsoft.Extensions.Primitives.dll",
-        "lib/net7.0/Microsoft.Extensions.Primitives.xml",
         "lib/net8.0/Microsoft.Extensions.Primitives.dll",
         "lib/net8.0/Microsoft.Extensions.Primitives.xml",
+        "lib/net9.0/Microsoft.Extensions.Primitives.dll",
+        "lib/net9.0/Microsoft.Extensions.Primitives.xml",
         "lib/netstandard2.0/Microsoft.Extensions.Primitives.dll",
         "lib/netstandard2.0/Microsoft.Extensions.Primitives.xml",
-        "microsoft.extensions.primitives.8.0.0.nupkg.sha512",
+        "microsoft.extensions.primitives.9.0.0.nupkg.sha512",
         "microsoft.extensions.primitives.nuspec",
         "useSharedDesignerContext.txt"
       ]
@@ -1345,6 +1457,20 @@
         "useSharedDesignerContext.txt"
       ]
     },
+    "SystemNET.Exts/3.3.2": {
+      "sha512": "30ETw508OnbmdQfGAYXzWD0gvDyN9tEhTGPZKxNUpAYhQupv+UzSn/8uiSQ6vT9GSO7aZnDRPLrlCnUcENuwZQ==",
+      "type": "package",
+      "path": "systemnet.exts/3.3.2",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Readme.md",
+        "lib/net8.0/System.Exts.dll",
+        "license.txt",
+        "systemnet.exts.3.3.2.nupkg.sha512",
+        "systemnet.exts.nuspec"
+      ]
+    },
     "DvlSql.Orm.Front/1.0.0": {
       "type": "project",
       "path": "../DvlSql.Orm.Front/DvlSql.Orm.Front.csproj",
@@ -1394,6 +1520,7 @@
       },
       "frameworks": {
         "net8.0": {
+          "framework": "net8.0",
           "targetAlias": "net8.0",
           "projectReferences": {
             "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front\\DvlSql.Orm.Front.csproj": {
@@ -1412,10 +1539,11 @@
         "auditLevel": "low",
         "auditMode": "direct"
       },
-      "SdkAnalysisLevel": "10.0.200"
+      "SdkAnalysisLevel": "11.0.100"
     },
     "frameworks": {
       "net8.0": {
+        "framework": "net8.0",
         "targetAlias": "net8.0",
         "dependencies": {
           "Microsoft.AspNetCore.Components.Web": {
@@ -1443,7 +1571,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.200-preview.0.26103.119/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.101/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

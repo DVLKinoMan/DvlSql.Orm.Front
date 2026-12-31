@@ -7,8 +7,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="DvlSql" Version="4.1.22" />
-        <PackageReference Include="DvlSql.Extensions" Version="4.1.25" />
+        <PackageReference Include="Dvali.Orm" Version="1.0.0" />
+        <PackageReference Include="DvlSql" Version="4.3.12" />
+        <PackageReference Include="DvlSql.Extensions" Version="4.3.12" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.23"/>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.23" PrivateAssets="all"/>
         <PackageReference Include="Refit" Version="8.0.0" />
@@ -17,10 +18,6 @@
     <ItemGroup>
       <ProjectReference Include="..\DvlSql.Orm.Front.Components\DvlSql.Orm.Front.Components.csproj" />
       <ProjectReference Include="..\DvlSql.Orm.Front\DvlSql.Orm.Front.csproj" />
-
-        <Reference Include="DvlSql.Domain">
-            <HintPath>..\..\..\source\repos\DvlSql.Orm2\DvlSql.Domain\bin\Debug\net8.0\DvlSql.Domain.dll</HintPath>
-        </Reference>
     </ItemGroup>
 
     <ItemGroup>

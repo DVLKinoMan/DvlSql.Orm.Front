@@ -1,6 +1,6 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging;
-using DvlSql.Orm.Extensions;
+using Dvali.Orm.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace DvlSql.Orm.Front;

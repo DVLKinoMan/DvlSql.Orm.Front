@@ -8,5 +8,6 @@ public class PersonModel : DvlSqlEntityBase<int>
     public int Age { get; set; }
     public int? CountryId { get; set; }
     public int? AddressId { get; set; }
+    [Include]
     public CountryModel? Country { get; set; }
 }

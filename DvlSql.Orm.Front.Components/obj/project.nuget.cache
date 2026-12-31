@@ -1,9 +1,13 @@
 {
   "version": 2,
-  "dgSpecHash": "NxAvydg26AY=",
+  "dgSpecHash": "QIoAu54HL48=",
   "success": true,
   "projectFilePath": "C:\\Users\\dvali\\RiderProjects\\DvlSql.Orm.Front\\DvlSql.Orm.Front.Components\\DvlSql.Orm.Front.Components.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\dvali\\.nuget\\packages\\dvali.orm\\1.0.0\\dvali.orm.1.0.0.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\dvlsql\\4.3.12\\dvlsql.4.3.12.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\dvlsql.domain\\1.0.0\\dvlsql.domain.1.0.0.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\dvlsql.extensions\\4.3.12\\dvlsql.extensions.4.3.12.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.aspnetcore.authorization\\8.0.23\\microsoft.aspnetcore.authorization.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.aspnetcore.components\\8.0.23\\microsoft.aspnetcore.components.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.aspnetcore.components.analyzers\\8.0.23\\microsoft.aspnetcore.components.analyzers.8.0.23.nupkg.sha512",
@@ -15,7 +19,7 @@
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\8.0.0\\microsoft.extensions.configuration.abstractions.8.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.configuration.binder\\8.0.0\\microsoft.extensions.configuration.binder.8.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.dependencyinjection\\8.0.1\\microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512",
-    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\8.0.2\\microsoft.extensions.dependencyinjection.abstractions.8.0.2.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\9.0.0\\microsoft.extensions.dependencyinjection.abstractions.9.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.diagnostics\\8.0.1\\microsoft.extensions.diagnostics.8.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.diagnostics.abstractions\\8.0.1\\microsoft.extensions.diagnostics.abstractions.8.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.fileproviders.abstractions\\8.0.0\\microsoft.extensions.fileproviders.abstractions.8.0.0.nupkg.sha512",
@@ -23,14 +27,15 @@
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.http\\8.0.1\\microsoft.extensions.http.8.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.logging\\8.0.1\\microsoft.extensions.logging.8.0.1.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\8.0.3\\microsoft.extensions.logging.abstractions.8.0.3.nupkg.sha512",
-    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.options\\8.0.2\\microsoft.extensions.options.8.0.2.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.options\\9.0.0\\microsoft.extensions.options.9.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.options.configurationextensions\\8.0.0\\microsoft.extensions.options.configurationextensions.8.0.0.nupkg.sha512",
-    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.primitives\\8.0.0\\microsoft.extensions.primitives.8.0.0.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\microsoft.extensions.primitives\\9.0.0\\microsoft.extensions.primitives.9.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\microsoft.jsinterop\\8.0.23\\microsoft.jsinterop.8.0.23.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\radzen.blazor\\8.7.4\\radzen.blazor.8.7.4.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\refit\\8.0.0\\refit.8.0.0.nupkg.sha512",
     "C:\\Users\\dvali\\.nuget\\packages\\refit.httpclientfactory\\8.0.0\\refit.httpclientfactory.8.0.0.nupkg.sha512",
-    "C:\\Users\\dvali\\.nuget\\packages\\system.io.pipelines\\8.0.0\\system.io.pipelines.8.0.0.nupkg.sha512"
+    "C:\\Users\\dvali\\.nuget\\packages\\system.io.pipelines\\8.0.0\\system.io.pipelines.8.0.0.nupkg.sha512",
+    "C:\\Users\\dvali\\.nuget\\packages\\systemnet.exts\\3.3.2\\systemnet.exts.3.3.2.nupkg.sha512"
   ],
   "logs": []
 }

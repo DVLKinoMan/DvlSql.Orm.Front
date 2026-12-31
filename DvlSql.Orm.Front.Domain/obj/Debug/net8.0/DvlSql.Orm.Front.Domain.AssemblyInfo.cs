@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DvlSql.Orm.Front.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+df78a7e8a9d58f5ee5b630334bb4f89e74ff5e79")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+cf48d5447c74b3c30eee2c4e627eb658239b43d6")]
 [assembly: System.Reflection.AssemblyProductAttribute("DvlSql.Orm.Front.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DvlSql.Orm.Front.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
