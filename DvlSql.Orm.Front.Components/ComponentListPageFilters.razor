@@ -1,108 +1,23 @@
 <RadzenCard>
     @* Form, so that Enter in any input applies the filters *@
     <form @onsubmit="ApplyAsync">
-        <div class="filters-header">
-            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2" class="rz-mb-0">Filters</RadzenText>
-            <div class="filters-picker">
-                <RadzenDropDown TValue="IEnumerable<FilterItem>" Data="@_items" TextProperty="@nameof(FilterItem.Name)"
-                                Value="@_picked" ValueChanged="@SetPicked"
-                                Multiple="true" AllowClear="true" AllowFiltering="true"
-                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                MaxSelectedLabels="2" SelectedItemsText="filters picked"
-                                Placeholder="Pick filters..." Style="width: 100%"
-                                InputAttributes="@PickerAttributes"/>
-            </div>
-        </div>
+        <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H2">Filters</RadzenText>
 
-        @if (_picked.Count > 0)
-        {
-            <div class="filters-list">
-                @foreach (var item in _picked)
-                {
-                    <div class="filters-item" role="group" aria-label="@item.Name" @key="item.Filter">
-                        <div class="filters-item-header">
-                            <strong>@item.Name</strong>
-                            <RadzenButton Icon="close" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
-                                          Size="ButtonSize.Small" Click="@(() => Remove(item))"
-                                          title="@($"Remove {item.Name} filter")"
-                                          aria-label="@($"Remove {item.Name} filter")"/>
-                        </div>
-                        @switch (item.Filter)
-                        {
-                            case DvlPatternStringFilter f:
-                                <ComponentFilterPatternString Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                            case DvlExactMatchFilter<string> f:
-                                <RadzenFormField Text="Equals" Variant="Variant.Outlined" Style="width: 100%">
-                                    <RadzenTextBox Value="@f.Exact"
-                                                   ValueChanged="@((string? v) => f.Exact = string.IsNullOrEmpty(v) ? null : v)"/>
-                                </RadzenFormField>
-                                break;
-                            case DvlExactMatchFilter<int> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlExactMatchFilter<long> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlExactMatchFilter<double> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlExactMatchFilter<decimal> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlExactMatchFilter<byte> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlExactMatchFilter<bool> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlExactMatchFilter<DateTime> f:
-                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
-                                break;
-                            case DvlRangeFilter<int> f:
-                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                            case DvlRangeFilter<long> f:
-                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                            case DvlRangeFilter<double> f:
-                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                            case DvlRangeFilter<decimal> f:
-                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                            case DvlRangeFilter<byte> f:
-                                <ComponentFilterNumericRange Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                            case DvlRangeFilter<DateTime> f:
-                                <ComponentFilterDateTimeRange Filter="@f" Change="@StateHasChanged"/>
-                                break;
-                        }
-                        @if (item.HasError)
-                        {
-                            <div class="filters-error" role="alert">"From" must not be greater than "To".</div>
-                        }
-                    </div>
-                }
-            </div>
-        }
+        <ComponentFilterGroup Group="@_root" Templates="@_templates" Changed="@StateHasChanged"/>
 
         <div class="filters-actions">
             <RadzenButton Text="Reset" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                           Disabled="@Loading" Click="@ResetAsync"/>
             <RadzenButton Text="Apply" Icon="filter_list" ButtonStyle="ButtonStyle.Primary"
-                          ButtonType="ButtonType.Submit" Disabled="@(Loading || HasErrors)"/>
+                          ButtonType="ButtonType.Submit" Disabled="@(Loading || _root.HasError)"/>
         </div>
     </form>
 </RadzenCard>
 
 @code {
-    private static readonly IReadOnlyDictionary<string, object> PickerAttributes =
-        new Dictionary<string, object> { ["aria-label"] = "Pick filters" };
-
     private IReadOnlyList<IDvlFilter>? _source;
-    private List<FilterItem> _items = [];
-    private List<FilterItem> _picked = [];
+    private List<FilterTemplate> _templates = [];
+    private FilterGroup _root = new();
 
     /// <summary>
     /// Filters the user can pick from. They are used as templates and are never changed
@@ -118,50 +33,28 @@
 
     [Parameter] public bool Loading { get; set; }
 
-    private bool HasErrors => _picked.Any(i => i.HasError);
-
     protected override void OnParametersSet()
     {
         if (ReferenceEquals(_source, Filters))
             return;
 
         _source = Filters;
-        _items = Filters.Select(f => new FilterItem(f)).ToList();
-        _picked = [];
+        _templates = Filters.Select(f => new FilterTemplate(f)).ToList();
+        _root = new FilterGroup();
     }
-
-    private void SetPicked(IEnumerable<FilterItem>? picked)
-    {
-        var newPicked = picked?.ToList() ?? [];
-
-        // Forget values of the removed filters, so they are empty when picked again
-        foreach (var item in _picked.Except(newPicked))
-            item.Reset();
-
-        _picked = newPicked;
-    }
-
-    private void Remove(FilterItem item) => SetPicked(_picked.Where(i => i != item));
 
     private Task ResetAsync()
     {
-        SetPicked([]);
+        _root = new FilterGroup();
         return ApplyAsync();
     }
 
     private async Task ApplyAsync()
     {
         // Enter submits the form even when the button is disabled by the last edit
-        if (Loading || HasErrors)
+        if (Loading || _root.HasError)
             return;
 
-        var filters = _picked.Where(i => i.IsFilled).Select(i => i.ToFilter()).ToList();
-
-        await OnFiltersApplied.InvokeAsync(filters.Count switch
-        {
-            0 => null,
-            1 => filters[0],
-            _ => new DvlAndFilter(filters)
-        });
+        await OnFiltersApplied.InvokeAsync(_root.ToFilter());
     }
 }

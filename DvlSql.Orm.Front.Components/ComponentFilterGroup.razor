@@ -1,0 +1,156 @@
+<div class="group" role="group" aria-label="@(Group.IsOr ? "Any of the conditions" : "All of the conditions")">
+    <div class="group-header">
+        <RadzenSelectBar TValue="bool" @bind-Value="Group.IsOr" Size="ButtonSize.Small" aria-label="Combine conditions with">
+            <Items>
+                <RadzenSelectBarItem Text="And" Value="@false" title="All conditions must match"/>
+                <RadzenSelectBarItem Text="Or" Value="@true" title="Any of the conditions must match"/>
+            </Items>
+        </RadzenSelectBar>
+        <div class="group-picker">
+            <RadzenDropDown @key="_pickerKey" TValue="FilterTemplate" Data="@Templates" TextProperty="@nameof(FilterTemplate.Name)"
+                            ValueChanged="@((FilterTemplate? t) => AddFilterAsync(t))"
+                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Placeholder="Add filter..." Style="width: 100%" InputAttributes="@PickerAttributes"/>
+        </div>
+        <RadzenButton Text="Add group" Icon="add" Variant="Variant.Text" Click="@AddGroupAsync"/>
+        @if (Remove.HasDelegate)
+        {
+            <span class="group-remove">
+                <RadzenButton Icon="close" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
+                              Size="ButtonSize.Small" Click="@(() => Remove.InvokeAsync())"
+                              title="Remove group" aria-label="Remove group"/>
+            </span>
+        }
+    </div>
+
+    @foreach (var node in Group.Children)
+    {
+        <div class="node" @key="node">
+            @if (node != Group.Children[0])
+            {
+                <div class="operator">@(Group.IsOr ? "or" : "and")</div>
+            }
+            @if (node is FilterGroup group)
+            {
+                <ComponentFilterGroup Group="@group" Templates="@Templates" Changed="@Changed"
+                                      Remove="@(() => RemoveAsync(group))"/>
+            }
+            else if (node is FilterItem item)
+            {
+                <div class="filter" role="group" aria-label="@item.Name">
+                    <strong class="filter-name">@item.Name</strong>
+                    <div class="filter-editor">
+                        @switch (item.Filter)
+                        {
+                            case DvlPatternStringFilter f:
+                                <ComponentFilterPatternString Filter="@f" Change="@Changed"/>
+                                break;
+                            case DvlExactMatchFilter<string> f:
+                                <RadzenFormField Text="Equals" Variant="Variant.Outlined" Style="width: 100%">
+                                    <RadzenTextBox Value="@f.Exact"
+                                                   ValueChanged="@((string? v) => f.Exact = string.IsNullOrEmpty(v) ? null : v)"/>
+                                </RadzenFormField>
+                                break;
+                            case DvlExactMatchFilter<int> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<long> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<double> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<decimal> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<byte> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<bool> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlExactMatchFilter<DateTime> f:
+                                <ComponentFilterExactMatch Filter="@f" Label="@item.Name" @bind-HasValue="item.HasExactValue"/>
+                                break;
+                            case DvlRangeFilter<int> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@Changed"/>
+                                break;
+                            case DvlRangeFilter<long> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@Changed"/>
+                                break;
+                            case DvlRangeFilter<double> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@Changed"/>
+                                break;
+                            case DvlRangeFilter<decimal> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@Changed"/>
+                                break;
+                            case DvlRangeFilter<byte> f:
+                                <ComponentFilterNumericRange Filter="@f" Change="@Changed"/>
+                                break;
+                            case DvlRangeFilter<DateTime> f:
+                                <ComponentFilterDateTimeRange Filter="@f" Change="@Changed"/>
+                                break;
+                        }
+                        @if (item.HasError)
+                        {
+                            <div class="filter-error" role="alert">"From" must not be greater than "To".</div>
+                        }
+                    </div>
+                    <RadzenButton Icon="close" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base"
+                                  Size="ButtonSize.Small" Click="@(() => RemoveAsync(item))"
+                                  title="@($"Remove {item.Name} filter")"
+                                  aria-label="@($"Remove {item.Name} filter")"/>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly IReadOnlyDictionary<string, object> PickerAttributes =
+        new Dictionary<string, object> { ["aria-label"] = "Add filter" };
+
+    private int _pickerKey;
+
+    [Parameter, EditorRequired] public FilterGroup Group { get; set; } = default!;
+
+    /// <summary>
+    /// Filters which can be added, each of them any number of times
+    /// </summary>
+    [Parameter, EditorRequired] public IReadOnlyList<FilterTemplate> Templates { get; set; } = [];
+
+    /// <summary>
+    /// Raised when filters are added, removed or edited inside of the group
+    /// </summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>
+    /// Set for nested groups, the root one can not be removed
+    /// </summary>
+    [Parameter] public EventCallback Remove { get; set; }
+
+    private Task AddFilterAsync(FilterTemplate? template)
+    {
+        if (template == null)
+            return Task.CompletedTask;
+
+        Group.Children.Add(new FilterItem(template));
+        // Start over with a new dropdown: it ignores picking the item which is already selected
+        _pickerKey++;
+
+        return Changed.InvokeAsync();
+    }
+
+    private Task AddGroupAsync()
+    {
+        // A nested group makes sense only with the other operator, so start with it
+        Group.Children.Add(new FilterGroup { IsOr = !Group.IsOr });
+        return Changed.InvokeAsync();
+    }
+
+    private Task RemoveAsync(FilterNode node)
+    {
+        Group.Children.Remove(node);
+        return Changed.InvokeAsync();
+    }
+}

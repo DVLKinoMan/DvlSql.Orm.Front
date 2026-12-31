@@ -1,0 +1,74 @@
+.group {
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--rz-base-300, #dadfe2);
+    border-left: 3px solid var(--rz-primary, #4340d2);
+    border-radius: var(--rz-border-radius, 4px);
+}
+
+.group-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.group-picker {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 20rem;
+}
+
+.group-remove {
+    margin-left: auto;
+}
+
+.node {
+    margin-top: 0.75rem;
+}
+
+.operator {
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--rz-text-secondary-color, #6c757d);
+}
+
+/* Name, editor and remove button in one line; on narrow screens the editor goes below */
+.filter {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 34rem) auto;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filter-name {
+    overflow-wrap: anywhere;
+}
+
+.filter-editor {
+    min-width: 0;
+}
+
+.filter-error {
+    margin-top: 0.5rem;
+    color: var(--rz-danger, #c62828);
+}
+
+@media (max-width: 991.98px) {
+    .filter {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .filter-editor {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .group {
+        padding: 0.5rem;
+    }
+}
