@@ -44,17 +44,25 @@ public class IncludeAttribute : Attribute
     public bool WithSelects { get; set; } = true;
     public bool WithFilters { get; set; }
     public bool WithInsideIncludes { get; set; }
+
+    /// <summary>
+    /// Columns of the included model can be edited together with the row, except the ones with [Editable(false)].
+    /// They are saved with the service of the included model, so the change is visible everywhere it is used
+    /// </summary>
+    public bool Editable { get; set; }
     public int Order { get; set; } = 0;
 
     public IncludeAttribute()
     {
     }
 
-    public IncludeAttribute(int order = 0, bool withSelects = true, bool withFilters = false, bool withInsideIncludes = false)
+    public IncludeAttribute(int order = 0, bool withSelects = true, bool withFilters = false, bool withInsideIncludes = false,
+        bool editable = false)
     {
         Order = order;
         WithSelects = withSelects;
         WithFilters = withFilters;
         WithInsideIncludes = withInsideIncludes;
+        Editable = editable;
     }
 }

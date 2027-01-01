@@ -91,32 +91,21 @@
 
     private async Task<TItem?> LoadAsync()
     {
-        // Included models are not editable, so the form doesn't need them
-        var includes = IsEdit ? [] : Metadata.GetLongestIncludes();
+        // The form needs included models only when they are editable
+        var includes = IsEdit && Metadata.Editing!.Fields.All(f => f.Parents.Count == 0)
+            ? []
+            : Metadata.GetLongestIncludes();
         try
         {
-            return await GetByIdAsync(includes);
+            return await _service.FindByIdAsync(Id!, includes);
         }
         catch (Exception) when (includes.Count > 0)
         {
             // The row itself is still useful when only its included models can't be loaded
-            var item = await GetByIdAsync([]);
+            var item = await _service.FindByIdAsync(Id!, []);
             if (item != null)
                 _warning = "Related data could not be loaded.";
             return item;
-        }
-    }
-
-    private async Task<TItem?> GetByIdAsync(List<string> includes)
-    {
-        try
-        {
-            return await _service.GetByIdAsync(new DvlQueryById<TId> { Id = Id!, Includes = includes });
-        }
-        catch (Refit.ApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NoContent)
-        {
-            // The API answers with an empty body when there is no such row
-            return null;
         }
     }
 

@@ -1,3 +1,68 @@
+.list {
+    display: grid;
+    /* Let the grid scroll inside instead of stretching the page */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1rem 0;
+}
+
+.card {
+    overflow: hidden;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 1rem;
+    background: var(--rz-base-background-color, #fff);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.06);
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.1rem 1.25rem;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.message {
+    padding: 0 1.25rem 1rem;
+}
+
+.message ::deep .rz-alert {
+    margin: 0;
+    border-radius: 0.75rem;
+    box-shadow: none;
+}
+
+.empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 3.5rem 1rem;
+    color: var(--rz-text-tertiary-color);
+}
+
+.empty-state ::deep .rzi {
+    font-size: 2.5rem;
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+/* Table */
+.grid ::deep .rz-data-grid {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
 /* Show full column names and values: wrap to several lines instead of cutting with dots */
 .grid ::deep .rz-column-title,
 .grid ::deep .rz-column-title-content,
@@ -5,7 +70,7 @@
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* The second one is the column name next to the value, when rows are stacked on small screens */
@@ -18,46 +83,134 @@
     text-align: center;
 }
 
+.grid ::deep th {
+    border: 0;
+    border-block: 1px solid var(--rz-base-300);
+    font-size: 0.8125rem;
+    color: var(--rz-base-700);
+    background: var(--rz-base-50);
+}
+
+.grid ::deep td {
+    border: 0;
+    border-bottom: 1px solid var(--rz-base-200);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    background: var(--rz-base-background-color, #fff);
+    transition: background-color 0.12s;
+}
+
+.grid ::deep tr.rz-data-row:last-child td {
+    border-bottom: 0;
+}
+
+.grid ::deep tr.rz-data-row:hover td {
+    background: color-mix(in srgb, var(--rz-primary) 5%, var(--rz-base-background-color, #fff));
+}
+
+/* Rows with changes, they have the green button */
+.grid ::deep tr.rz-data-row:has(.round.save) td {
+    background: color-mix(in srgb, var(--rz-warning) 7%, var(--rz-base-background-color, #fff));
+}
+
+.grid ::deep tr.rz-data-row:has(.round.save) td:first-child {
+    box-shadow: inset 3px 0 0 var(--rz-warning);
+}
+
+.empty {
+    color: var(--rz-base-400);
+}
+
 @media (min-width: 768px) {
-    /* Keep words whole: when columns don't fit, the grid scrolls inside itself */
+    /* Columns are as wide as their text, long text wraps. When they don't fit, the grid scrolls inside itself */
     .grid ::deep .rz-grid-table {
-        min-width: calc(var(--columns) * 7rem);
+        table-layout: auto;
+    }
+
+    .grid ::deep th .rz-column-title-content,
+    .grid ::deep td .rz-cell-data {
+        min-width: 4rem;
+        max-width: 15rem;
+        margin-inline: auto;
+    }
+
+    .grid ::deep td {
+        padding-block: 0.35rem;
     }
 }
 
+@media (max-width: 767.98px) {
+    /* Each row is a block with names on the left and values on the right */
+    .grid ::deep td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        width: 100%;
+        padding: 0.3rem 1.25rem;
+        border: 0;
+    }
+
+    .grid ::deep td .rz-column-title {
+        flex: 0 0 38%;
+        font-size: 0.8125rem;
+        color: var(--rz-base-700);
+        text-align: start;
+    }
+
+    .grid ::deep td .rz-cell-data {
+        flex: 1;
+        min-width: 0;
+        text-align: end;
+        overflow-wrap: anywhere;
+    }
+
+    .grid ::deep tr.rz-data-row {
+        display: block;
+        padding-block: 0.6rem;
+        border-bottom: 1px solid var(--rz-base-300);
+    }
+
+    .grid ::deep .actions {
+        justify-content: flex-end;
+    }
+}
+
+/* Under the table */
 .pager {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-}
-
-.pager-info {
-    text-align: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 1.25rem;
+    border-top: 1px solid var(--rz-base-300);
+    font-size: 0.875rem;
+    color: var(--rz-base-700);
+    background: var(--rz-base-50);
 }
 
 .pager-size {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-left: 1rem;
+}
+
+.pager-buttons {
+    display: flex;
+    gap: 0.25rem;
 }
 
 @media (max-width: 575.98px) {
-    /* Page size goes to its own line */
-    .pager-size {
-        flex-basis: 100%;
+    .pager {
         justify-content: center;
-        margin-left: 0;
     }
 }
-
 
 .header-buttons {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
 }
 
@@ -69,18 +222,16 @@
     justify-content: space-between;
     gap: 0.5rem 1rem;
     min-height: 3.25rem;
-    padding: 0.4rem 1rem;
-    border: 1px solid transparent;
-    border-radius: 0.75rem;
+    padding: 0.4rem 1.25rem;
+    border-top: 1px solid var(--rz-base-200);
+    font-size: 0.875rem;
     color: var(--rz-text-tertiary-color);
-    background: var(--rz-base-100);
     transition: background-color 0.2s, border-color 0.2s;
 }
 
 .changes.active {
     color: inherit;
     background: var(--rz-warning-lighter);
-    border-color: var(--rz-warning-light);
 }
 
 .changes-text {
@@ -111,6 +262,25 @@
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s, color 0.15s;
+}
+
+.pill.primary {
+    color: #fff;
+    background: var(--rz-primary);
+}
+
+.pill.primary:hover:enabled {
+    background: var(--rz-primary-dark);
+}
+
+.pill.secondary {
+    color: var(--rz-primary);
+    background: var(--rz-primary-lighter);
+}
+
+.pill.secondary:hover:enabled {
+    color: #fff;
+    background: var(--rz-primary);
 }
 
 .pill.save {
@@ -206,7 +376,8 @@
     font-weight: 600;
     color: var(--rz-primary);
     text-decoration: none;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    max-width: 100%;
     cursor: pointer;
 }
 

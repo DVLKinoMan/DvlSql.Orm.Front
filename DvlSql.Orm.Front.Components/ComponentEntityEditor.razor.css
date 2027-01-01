@@ -4,6 +4,44 @@
     gap: 1rem 1.25rem;
 }
 
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+fieldset.included {
+    margin-top: 1.25rem;
+    padding: 0.5rem 1.25rem 1.25rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 0.75rem;
+}
+
+legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--rz-primary);
+}
+
+.shared {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0.75rem;
+    font-size: 0.8rem;
+    color: var(--rz-text-tertiary-color);
+    overflow-wrap: anywhere;
+}
+
+.shared ::deep .rzi {
+    font-size: 1rem;
+}
+
 label {
     display: block;
     margin-bottom: 0.3rem;

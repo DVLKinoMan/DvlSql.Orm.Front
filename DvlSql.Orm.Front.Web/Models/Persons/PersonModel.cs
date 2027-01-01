@@ -12,19 +12,21 @@ public class PersonModel : DvlSqlEntityBase<int>
     [Select]
     [Filter(DvlFilterType.Range)]
     public int Age { get; set; }
-    [Viewable(DisplayName = "Country Id")]
+    [ForeignKey(typeof(CountryModel))]
+    [Viewable(DisplayName = "Country")]
     public int? CountryId { get; set; }
-    [Viewable(DisplayName = "Address Id")]
+    [ForeignKey(typeof(AddressModel))]
+    [Viewable(DisplayName = "Address")]
     public int? AddressId { get; set; }
 
-    // Update writes all columns, so the ones not shown must be here too, otherwise they would become null
-    [Viewable(false), Editable(false), Addable(false)]
+    [ForeignKey(typeof(PersonDetailModel))]
+    [Viewable(DisplayName = "Details")]
     public Guid? PersonDetailId { get; set; }
 
     // The API refuses to save without these. They are not columns, so they have no setters and are only sent
     public string IgnoredName => string.Empty;
     public object[] PhoneNumbers => [];
 
-    [Include(WithFilters = true, WithInsideIncludes = true)]
+    [Include(WithFilters = true, Editable = true, WithInsideIncludes = true)]
     public CountryModel? Country { get; set; }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using DvlSql.Orm.Front.Domain;
 
 namespace DvlSql.Orm.Front.Components;
 
@@ -15,7 +16,18 @@ internal static class ValueText
     /// </summary>
     public static string Format(IEnumerable<object> values) => string.Join(", ", values.Select(Format));
 
-    public static string FormatOrDash(object? value) => value is null or "" ? Empty : Format(value);
+    /// <summary>
+    /// The same, but a foreign key is shown as the row it points to when that row is loaded
+    /// </summary>
+    public static string Format(DvlSqlEntityBase root, SelectMetadata field)
+    {
+        if (field is { ReferenceType: not null, Navigation: not null } && field.GetOwner(root) is { } owner
+            && field.Navigation.GetValue(owner) is { } reference
+            && Equals(EntityTypes.GetId(reference), field.Property.GetValue(owner)))
+            return EntityTypes.GetText(reference);
+
+        return Format(field.GetValues(root));
+    }
 
     private static string Format(object value) =>
         value switch

@@ -16,8 +16,9 @@
 else if (_isOpen && !Disabled)
 {
     // Enter submits the form. Handled as a key, it would also click the button which appears in the same place
-    <form novalidate @onsubmit="@CloseWithKeyAsync" @onkeydown="@OnKeyDownAsync" @onfocusout="@CloseAsync">
-        <ComponentFieldEditor Draft="@GetDraft()" Field="@Field" AutoFocus="true" Changed="@Changed"/>
+    <form novalidate @onsubmit="@CloseWithKeyAsync" @onkeydown="@OnKeyDownAsync" @onfocusout="@OnFocusOutAsync">
+        <ComponentFieldEditor Draft="@GetDraft()" Field="@Field" AutoFocus="true" AutoOpen="true"
+                              Changed="@Changed" Closed="@CloseAsync"/>
     </form>
 }
 else
@@ -28,12 +29,12 @@ else
             <span class="link">@Link</span>
         }
         <button type="button" class="value @(Link != null ? "behind" : null)" disabled="@Disabled" @ref="_button"
-                title="@(isChanged ? $"Was: {ValueText.FormatOrDash(draft!.GetOriginalValue(Field))}" : "Click to edit")"
+                title="@GetTitle(isChanged)"
                 aria-label="@($"Edit {Field.DisplayName}: {Text}")"
                 @onclick="@(() => _isOpen = true)">
             @if (Link == null)
             {
-                <span>@Text</span>
+                <span class="@(Text.Length == 0 ? "empty" : null)">@(Text.Length == 0 ? "—" : Text)</span>
             }
             <RadzenIcon Icon="edit" class="pencil"/>
         </button>
@@ -110,6 +111,19 @@ else
         _focusButton = true;
         return CloseAsync();
     }
+
+    private string GetTitle(bool isChanged)
+    {
+        if (isChanged)
+            return $"Was: {(Draft!.FormatOriginal(Field) is { Length: > 0 } text ? text : "—")}";
+
+        return Field.Parents.Count == 0
+            ? "Click to edit"
+            : $"Click to edit. Changes this {Field.Parents[^1].Name} in all rows which use it";
+    }
+
+    // The list of a foreign key is outside of the form, so losing the focus doesn't mean the end of editing
+    private Task OnFocusOutAsync() => Field.ReferenceType == null ? CloseAsync() : Task.CompletedTask;
 
     private Task CloseAsync()
     {

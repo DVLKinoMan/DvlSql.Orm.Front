@@ -14,7 +14,16 @@
                     string text = ValueText.Format(field.GetValues(Item));
                     <div>
                         <dt>@field.DisplayName</dt>
-                        <dd>@(text.Length == 0 ? "—" : text)</dd>
+                        <dd>
+                            @if (field.ReferenceType != null && !field.IsInCollection)
+                            {
+                                <ComponentReferenceText Item="@Item" Field="@field"/>
+                            }
+                            else
+                            {
+                                @(text.Length == 0 ? "—" : text)
+                            }
+                        </dd>
                     </div>
                 }
             </dl>
@@ -25,5 +34,5 @@
 @code {
     [Parameter, EditorRequired] public ModelMetadata Metadata { get; set; } = default!;
 
-    [Parameter, EditorRequired] public object Item { get; set; } = default!;
+    [Parameter, EditorRequired] public DvlSqlEntityBase Item { get; set; } = default!;
 }

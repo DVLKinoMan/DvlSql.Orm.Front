@@ -43,7 +43,7 @@ else
             "edit" => metadata?.Editing,
             _ => metadata?.Adding
         };
-        if (action?.Page != true || GetIdType(metadata!.EntityType) is not { } idType)
+        if (action?.Page != true || EntityTypes.GetIdType(metadata!.EntityType) is not { } idType)
             return;
 
         object? id = null;
@@ -60,13 +60,5 @@ else
             ["ReturnUrl"] = EntityPageUrl.GetSafeReturnUrl(ReturnUrl)
         };
         _pageType = typeof(ComponentEntityPage<,>).MakeGenericType(metadata.EntityType, idType);
-    }
-
-    private static Type? GetIdType(Type? type)
-    {
-        while (type != null && !(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(DvlSqlEntityBase<>)))
-            type = type.BaseType;
-
-        return type?.GetGenericArguments()[0];
     }
 }

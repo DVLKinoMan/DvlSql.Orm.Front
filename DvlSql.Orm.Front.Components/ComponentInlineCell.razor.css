@@ -35,7 +35,7 @@
     border: 0;
     border-radius: inherit;
     cursor: text;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* Next to a link the button is under it: the link opens the row, the rest of the cell edits it */
@@ -47,6 +47,10 @@
 .link {
     position: relative;
     z-index: 1;
+}
+
+.empty {
+    color: var(--rz-base-400);
 }
 
 .value:disabled {
@@ -103,17 +107,28 @@
     color: var(--rz-danger-darker);
 }
 
-/* Rows are stacked on small screens, with all values on the left */
+/* Rows are stacked on small screens, with all values on the right */
 @media (max-width: 767.98px) {
     .cell, .toggle {
-        justify-content: flex-start;
+        justify-content: flex-end;
     }
 
     .value {
-        text-align: start;
+        text-align: end;
     }
 
-    .toggle ::deep .editor {
-        padding: 0;
+    .value {
+        padding-right: 0;
+    }
+
+    .link ::deep .cell-link {
+        padding-right: 0;
+    }
+
+    .cell ::deep .pencil {
+        top: 50%;
+        right: auto;
+        left: 0.25rem;
+        transform: translateY(-50%);
     }
 }

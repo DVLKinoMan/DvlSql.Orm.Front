@@ -1,0 +1,31 @@
+@inject IServiceProvider _services
+
+@* Row which a foreign key points to, as text. Loads the row when the model doesn't have it *@
+
+@_text
+
+@code {
+    [Parameter, EditorRequired] public DvlSqlEntityBase Item { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    private string _text = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        object? id = Field.GetOwner(Item) is { } owner ? Field.Property.GetValue(owner) : null;
+        _text = id == null ? "—" : ValueText.Format(Item, Field);
+        if (id == null || _text != $"{id}" || EntityClients.Find(_services, Field.ReferenceType!) is not { } client)
+            return;
+
+        try
+        {
+            if (await client.GetByIdAsync(id) is { } entity)
+                _text = EntityTypes.GetText(entity);
+        }
+        catch (Exception)
+        {
+            // The Id is still shown
+        }
+    }
+}

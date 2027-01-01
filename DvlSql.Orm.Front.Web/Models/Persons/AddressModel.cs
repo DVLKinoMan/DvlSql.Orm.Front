@@ -10,4 +10,8 @@ public class AddressModel : DvlSqlEntityBase<int>
     public string? State { get; set; }
     [Select(true, 0, displayName: "Address Zip")]
     public string? Zip { get; set; }
+
+    // Shown in dropdowns
+    public override string ToString() =>
+        $"{Id} – {string.Join(", ", new[] { Street, City, State, Zip }.Where(s => !string.IsNullOrEmpty(s)))}";
 }

@@ -5,181 +5,169 @@
 @inject DialogService _dialogService
 @inject NotificationService _notificationService
 @inject NavigationManager _navigation
+@inject IServiceProvider _services
 
 <NavigationLock ConfirmExternalNavigation="@(UnsavedDrafts.Any())" OnBeforeInternalNavigation="@ConfirmLeavingAsync"/>
 
-@if (_modelMetadata.Filters.Count > 0)
-{
-    <div style="padding: 1rem 1rem 0">
+<div class="list">
+    @if (_modelMetadata.Filters.Count > 0)
+    {
         <ComponentListPageFilters Filters="@_modelMetadata.Filters" Loading="@_loading"
                                   OnFiltersApplied="@ApplyFilterAsync"/>
-    </div>
-}
+    }
 
-<div>
-    <RadzenRow Gap="1rem" Style="padding: 1rem">
-
-        <!-- Header -->
-        <RadzenColumn Size="12">
-            <RadzenStack Orientation="Orientation.Horizontal"
-                         Wrap="FlexWrap.Wrap"
-                         AlignItems="AlignItems.Center"
-                         JustifyContent="JustifyContent.SpaceBetween">
-                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H1" class="rz-mb-0">@(Title ?? _modelMetadata.DisplayName)</RadzenText>
-                <div class="header-buttons">
-                    <RadzenButton Text="Refresh" Icon="refresh"
-                                  ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined"
-                                  Disabled="@IsBusy"
-                                  Click="@(_ => LoadPageAsync(_pageIndex))"/>
-                    @if (_modelMetadata.Adding is { } adding)
+    <section class="card">
+        <header>
+            <h1>@(Title ?? _modelMetadata.DisplayName)</h1>
+            <div class="header-buttons">
+                <button type="button" class="round" title="Refresh" aria-label="Refresh" disabled="@IsBusy"
+                        @onclick="@(() => LoadPageAsync(_pageIndex))">
+                    <RadzenIcon Icon="refresh"/>
+                </button>
+                @if (_modelMetadata.Adding is { } adding)
+                {
+                    @if (adding.Inline)
                     {
-                        @if (adding.Inline)
-                        {
-                            <RadzenButton Text="@(adding.CanOpen ? "Add row" : $"Add {_modelMetadata.SingularName}")" Icon="playlist_add"
-                                          ButtonStyle="ButtonStyle.Primary"
-                                          Variant="@(adding.CanOpen ? Variant.Outlined : Variant.Filled)"
-                                          Disabled="@IsBusy" Click="@AddRow"/>
-                        }
-                        @if (adding.CanOpen)
-                        {
-                            <RadzenButton Text="@($"Add {_modelMetadata.SingularName}")" Icon="add"
-                                          ButtonStyle="ButtonStyle.Primary"
-                                          Disabled="@IsBusy" Click="@OpenAddAsync"/>
-                        }
+                        <button type="button" class="pill @(adding.CanOpen ? "secondary" : "primary")" disabled="@IsBusy"
+                                @onclick="@AddRow">
+                            <RadzenIcon Icon="playlist_add"/> @(adding.CanOpen ? "Add row" : $"Add {_modelMetadata.SingularName}")
+                        </button>
                     }
-                </div>
-            </RadzenStack>
-        </RadzenColumn>
+                    @if (adding.CanOpen)
+                    {
+                        <button type="button" class="pill primary" disabled="@IsBusy" @onclick="@OpenAddAsync">
+                            <RadzenIcon Icon="add"/> Add @_modelMetadata.SingularName
+                        </button>
+                    }
+                }
+            </div>
+        </header>
 
         @if (Editing?.Inline == true || UnsavedDrafts.Any())
         {
             <!-- Always here with the same height, so the grid doesn't jump on the first change -->
-            <RadzenColumn Size="12">
-                <div class="changes @(UnsavedDrafts.Any() ? "active" : null)" aria-live="polite">
-                    @if (UnsavedDrafts.Any())
-                    {
-                        <span class="changes-text">
-                            <strong>@UnsavedDrafts.Count()</strong> @(UnsavedDrafts.Count() == 1 ? "row" : "rows") not saved
-                            @if (HiddenDraftsCount > 0)
-                            {
-                                <span>(@HiddenDraftsCount not on this page)</span>
-                            }
-                        </span>
-                        <span class="changes-buttons">
-                            <button type="button" class="pill save" disabled="@IsBusy"
-                                    @onclick="@(() => SaveAsync(UnsavedDrafts.ToList()))">
-                                <RadzenIcon Icon="done_all"/> Save all
-                            </button>
-                            <button type="button" class="pill revert" disabled="@IsBusy" @onclick="@DiscardAll">
-                                <RadzenIcon Icon="close"/> Discard all
-                            </button>
-                        </span>
-                    }
-                    else
-                    {
-                        <span class="changes-text"><RadzenIcon Icon="edit"/> Click a cell to edit it</span>
-                    }
-                </div>
-            </RadzenColumn>
+            <div class="changes @(UnsavedDrafts.Any() ? "active" : null)" aria-live="polite">
+                @if (UnsavedDrafts.Any())
+                {
+                    <span class="changes-text">
+                        <strong>@UnsavedDrafts.Count()</strong> @(UnsavedDrafts.Count() == 1 ? "row" : "rows") not saved
+                        @if (HiddenDraftsCount > 0)
+                        {
+                            <span>(@HiddenDraftsCount not on this page)</span>
+                        }
+                    </span>
+                    <span class="changes-buttons">
+                        <button type="button" class="pill save" disabled="@IsBusy"
+                                @onclick="@(() => SaveAsync(UnsavedDrafts.ToList()))">
+                            <RadzenIcon Icon="done_all"/> Save all
+                        </button>
+                        <button type="button" class="pill revert" disabled="@IsBusy" @onclick="@DiscardAll">
+                            <RadzenIcon Icon="close"/> Discard all
+                        </button>
+                    </span>
+                }
+                else
+                {
+                    <span class="changes-text"><RadzenIcon Icon="edit"/> Click a cell to edit it</span>
+                }
+            </div>
         }
 
         @if (_saveError != null)
         {
-            <RadzenColumn Size="12">
-                <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="true"
-                             Close="@(() => _saveError = null)">
-                    @_saveError
-                </RadzenAlert>
-            </RadzenColumn>
+            <div class="message">
+                <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" ShowIcon="true" AllowClose="true"
+                             Close="@(() => _saveError = null)">@_saveError</RadzenAlert>
+            </div>
         }
 
         @if (_error != null)
         {
-            <RadzenColumn Size="12">
-                <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">
-                    @_error
-                </RadzenAlert>
-            </RadzenColumn>
+            <div class="message">
+                <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" ShowIcon="true"
+                             AllowClose="false">@_error</RadzenAlert>
+            </div>
         }
 
         @if (_rows.Count > 0)
         {
-            <RadzenColumn Size="12">
-                <div class="grid" style="--columns: @(_modelMetadata.Selects.Count + (HasActions ? 1 : 0))">
-                    <RadzenDataGrid Data="@_rows"
-                                    TItem="TItem"
-                                    IsLoading="@IsBusy"
-                                    AllowSorting="true"
-                                    Sort="@SortAsync"
-                                    LoadData="@KeepServerOrder"
-                                    Responsive="true"
-                                    Style="width: 100%">
-                        <Columns>
-                            @foreach (var col in _modelMetadata.Selects)
-                            {
-                                <RadzenDataGridColumn TItem="TItem"
-                                                      Title="@col.DisplayName"
-                                                      Property="@col.PropertyPath"
-                                                      TextAlign="TextAlign.Center"
-                                                      WhiteSpace="WhiteSpace.Wrap"
-                                                      Sortable="@(!col.IsInCollection)"
-                                                      SortOrder="@(col == _sortColumn ? _sortOrder : null)">
-                                    <Template Context="row">
-                                        @Cell(row, col)
-                                    </Template>
-                                </RadzenDataGridColumn>
-                            }
-                            @if (HasActions)
-                            {
-                                <RadzenDataGridColumn TItem="TItem" Title="Actions" Sortable="false"
-                                                      Width="7rem" TextAlign="TextAlign.Center"
-                                                      Frozen="true" FrozenPosition="FrozenColumnPosition.Right">
-                                    <Template Context="row">
-                                        @Actions(row)
-                                    </Template>
-                                </RadzenDataGridColumn>
-                            }
-                        </Columns>
-                    </RadzenDataGrid>
-                </div>
-
-                @if (_data.Count > 0)
-                {
-                <nav class="pager" aria-label="Pages">
-                    <RadzenButton Icon="first_page" Variant="Variant.Text" title="First page" aria-label="First page"
-                                  Disabled="@(_loading || _pageIndex == 0)" Click="@(() => LoadPageAsync(0))"/>
-                    <RadzenButton Icon="chevron_left" Variant="Variant.Text" title="Previous page" aria-label="Previous page"
-                                  Disabled="@(_loading || _pageIndex == 0)" Click="@(() => LoadPageAsync(_pageIndex - 1))"/>
-                    <span class="pager-info" aria-live="polite">
-                        Page <strong>@(_pageIndex + 1)</strong>
-                        (rows @(_pageIndex * _pageSize + 1)–@(_pageIndex * _pageSize + _data.Count))
-                    </span>
-                    <RadzenButton Icon="chevron_right" Variant="Variant.Text" title="Next page" aria-label="Next page"
-                                  Disabled="@(_loading || !_hasNextPage)" Click="@(() => LoadPageAsync(_pageIndex + 1))"/>
-                    <label class="pager-size">
-                        Rows per page
-                        <RadzenDropDown TValue="int" Data="@PageSizes" Value="@_pageSize" Disabled="@_loading"
-                                        ValueChanged="@((int size) => SetPageSizeAsync(size))" Style="width: 5.5rem"/>
-                    </label>
-                </nav>
-                }
-            </RadzenColumn>
+            <div class="grid">
+                <RadzenDataGrid Data="@_rows"
+                                TItem="TItem"
+                                IsLoading="@IsBusy"
+                                AllowSorting="true"
+                                AllowAlternatingRows="false"
+                                Sort="@SortAsync"
+                                LoadData="@KeepServerOrder"
+                                Responsive="true"
+                                Style="width: 100%">
+                    <Columns>
+                        @foreach (var col in _modelMetadata.Selects)
+                        {
+                            <RadzenDataGridColumn TItem="TItem"
+                                                  Title="@col.DisplayName"
+                                                  Property="@col.PropertyPath"
+                                                  TextAlign="TextAlign.Center"
+                                                  WhiteSpace="WhiteSpace.Wrap"
+                                                  Sortable="@(!col.IsInCollection)"
+                                                  SortOrder="@(col == _sortColumn ? _sortOrder : null)">
+                                <Template Context="row">
+                                    @Cell(row, col)
+                                </Template>
+                            </RadzenDataGridColumn>
+                        }
+                        @if (HasActions)
+                        {
+                            <RadzenDataGridColumn TItem="TItem" Title="Actions" Sortable="false"
+                                                  Width="7rem" TextAlign="TextAlign.Center"
+                                                  Frozen="true" FrozenPosition="FrozenColumnPosition.Right">
+                                <Template Context="row">
+                                    @Actions(row)
+                                </Template>
+                            </RadzenDataGridColumn>
+                        }
+                    </Columns>
+                </RadzenDataGrid>
+            </div>
         }
         else if (_loading)
         {
-            <RadzenColumn Size="12" Style="display:flex; justify-content:center">
+            <div class="empty-state">
                 <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate"
                                            ProgressBarStyle="ProgressBarStyle.Primary"/>
-            </RadzenColumn>
+            </div>
         }
         else if (_error == null)
         {
-            <RadzenColumn Size="12">
-                <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false">No data found.</RadzenAlert>
-            </RadzenColumn>
+            <div class="empty-state">
+                <RadzenIcon Icon="inbox"/>
+                <p>No data found.</p>
+            </div>
         }
 
-    </RadzenRow>
+        @if (_data.Count > 0)
+        {
+            <nav class="pager" aria-label="Pages">
+                <label class="pager-size">
+                    Rows per page
+                    <RadzenDropDown TValue="int" Data="@PageSizes" Value="@_pageSize" Disabled="@_loading"
+                                    ValueChanged="@((int size) => SetPageSizeAsync(size))" Style="width: 5.5rem"/>
+                </label>
+                <span class="pager-info" aria-live="polite">
+                    Page <strong>@(_pageIndex + 1)</strong>
+                    (rows @(_pageIndex * _pageSize + 1)–@(_pageIndex * _pageSize + _data.Count))
+                </span>
+                <span class="pager-buttons">
+                    <button type="button" class="round" title="First page" aria-label="First page"
+                            disabled="@(IsBusy || _pageIndex == 0)" @onclick="@(() => LoadPageAsync(0))"><RadzenIcon Icon="first_page"/></button>
+                    <button type="button" class="round" title="Previous page" aria-label="Previous page"
+                            disabled="@(IsBusy || _pageIndex == 0)" @onclick="@(() => LoadPageAsync(_pageIndex - 1))"><RadzenIcon Icon="chevron_left"/></button>
+                    <button type="button" class="round" title="Next page" aria-label="Next page"
+                            disabled="@(IsBusy || !_hasNextPage)" @onclick="@(() => LoadPageAsync(_pageIndex + 1))"><RadzenIcon Icon="chevron_right"/></button>
+                </span>
+            </nav>
+        }
+    </section>
 </div>
 
 @code
@@ -195,7 +183,7 @@
 
     /// <summary>
     /// Overrides the model: false turns editing off, true turns it on. When the model itself is not editable,
-    /// only its own columns are, without foreign keys and included models. Without a value the model decides
+    /// only its own columns are, without foreign keys, and included models with [Include(Editable = true)]. Without a value the model decides
     /// </summary>
     [Parameter] public bool? Editable { get; set; }
 
@@ -207,6 +195,7 @@
         false => null,
         null => _modelMetadata.Editing
     };
+
     private IDvlFilter? _filter;
     private bool _loading = false;
     private string? _error;
@@ -334,7 +323,7 @@
     private Task<List<TItem>> GetListAsync(int pageIndex, int pageSize, List<string> includes) =>
         Service.GetListAsync(new DvlQueryList
         {
-            Filter = _filter ?? GetMatchAllFilter(),
+            Filter = _filter ?? EntityClients.GetMatchAllFilter<TId>(),
             PageIndex = pageIndex,
             PageSize = pageSize,
             OrderBy = GetOrderBy(),
@@ -350,21 +339,6 @@
                 new DvlOrderBy(_sortColumn.QueryPath,
                     _sortOrder == SortOrder.Descending ? DvlOrderDirection.Desc : DvlOrderDirection.Asc)
             ];
-
-    // The API requires a filter and fails on an empty one, so "no filter" is a condition true for every Id
-    private static IDvlFilter GetMatchAllFilter()
-    {
-        const string id = nameof(DvlSqlEntityBase<TId>.Id);
-
-        return default(TId) switch
-        {
-            int => new DvlRangeFilter<int>(id, st: int.MinValue),
-            long => new DvlRangeFilter<long>(id, st: long.MinValue),
-            Guid => new DvlAndFilter([new DvlExactMatchFilter<Guid>(id)]) { Not = true },
-            _ when typeof(TId) == typeof(string) => new DvlPatternStringFilter(null, "%", id),
-            _ => throw new NotSupportedException($"Id type is not supported: {typeof(TId).Name}")
-        };
-    }
 
     private void UpdateRows()
     {
@@ -412,55 +386,17 @@
 
     private async Task SaveAsync(List<EntityDraft> drafts)
     {
-        // Validate all of them, to show every error at once
-        var invalid = drafts.Where(d => !d.Validate()).ToList();
-        if (invalid.Count > 0)
-        {
-            _saveError = $"Not saved. {string.Join("; ", invalid.SelectMany(d => d.GetErrors()).Distinct())}";
-            return;
-        }
-
-        bool anySaved = false;
         _saveError = null;
         _saving = true;
-        try
-        {
-            // ToEntity fails when a not editable column was changed, so make all the objects before sending any
-            var changed = drafts.Where(d => !d.IsNew).ToDictionary(d => d, d => (TItem)d.ToEntity());
-            var added = drafts.Where(d => d.IsNew).ToDictionary(d => d, d => (TItem)d.ToEntity());
-
-            if (changed.Count > 0)
-            {
-                await (changed.Count == 1
-                    ? Service.UpdateAsync(new DvlCommand<TItem> { Entity = changed.Values.First() })
-                    : Service.UpdateRangeAsync(new DvlRangeCommand<TItem> { Entities = [..changed.Values] }));
-                anySaved = true;
-                foreach (var entity in changed.Values)
-                    _drafts.Remove(entity.Id!);
-            }
-
-            if (added.Count > 0)
-            {
-                await (added.Count == 1
-                    ? Service.AddAsync(new DvlCommand<TItem> { Entity = added.Values.First() })
-                    : Service.AddRangeAsync(new DvlRangeCommand<TItem> { Entities = [..added.Values] }));
-                anySaved = true;
-                _newRows.RemoveAll(added.ContainsKey);
-            }
-
+        var result = await DraftSaver.SaveAsync(Service, _services, drafts);
+        _saving = false;
+        _saveError = result.Error;
+        _newRows.RemoveAll(d => d.IsAdded);
+        if (_saveError == null)
             NotifySaved(drafts.Count);
-        }
-        catch (Exception ex)
-        {
-            _saveError = $"{(anySaved ? "Changed rows are saved, new rows are not" : "Not saved")}: {ErrorText.Get(ex)}";
-        }
-        finally
-        {
-            _saving = false;
-        }
 
         // Saved values can change included models and the order of rows
-        if (anySaved)
+        if (result.AnySaved)
             await LoadPageAsync(_pageIndex);
     }
 
@@ -550,7 +486,7 @@
         @<text>
             @{
                 var draft = FindDraft(row);
-                string text = draft?.GetError(col) != null ? draft.GetText(col) : ValueText.Format(col.GetValues(draft?.Current ?? row));
+                string text = draft?.Format(col) ?? ValueText.Format(row, col);
                 var link = draft?.IsNew == true ? null : CellLink(row, col, text);
             }
             @if (draft is { IsNew: true })
@@ -561,7 +497,8 @@
                                           AutoFocus="@(col == _modelMetadata.Selects.First(_modelMetadata.Adding.Fields.Contains))"/>
                 }
             }
-            else if (Editing is { Inline: true } editing && editing.Fields.Contains(col))
+            else if (Editing is { Inline: true } editing && editing.Fields.Contains(col)
+                     && col.GetOwner(draft?.Current ?? row) != null)
             {
                 <ComponentInlineCell Row="@row" Field="@col" Draft="@draft" GetDraft="@(() => GetOrStartDraft(row))"
                                      Text="@text" Link="@link" Disabled="@_saving" Changed="@StateHasChanged"/>
@@ -570,9 +507,13 @@
             {
                 @link
             }
-            else
+            else if (text.Length > 0)
             {
                 @text
+            }
+            else
+            {
+                <span class="empty">—</span>
             }
             @if (draft is not { IsNew: true })
             {

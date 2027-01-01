@@ -58,7 +58,8 @@ public abstract class DvlRowActionAttribute(bool value) : DvlActionAttribute(val
 }
 
 /// <summary>
-/// Existing rows can be changed. Properties of included models and keys are never editable
+/// Existing rows can be changed. Keys are never editable, and properties of included models
+/// only with <see cref="IncludeAttribute.Editable"/>
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Property)]
 public class EditableAttribute(bool value = true) : DvlRowActionAttribute(value)

@@ -1,7 +1,8 @@
 ﻿@inherits LayoutComponentBase
 
 <Radzen.Blazor.RadzenDialog/>
-<Radzen.Blazor.RadzenNotification/>
+@* At the bottom, because the buttons of the list are at the top *@
+<Radzen.Blazor.RadzenNotification Style="top: auto; bottom: 1.5rem"/>
 
 <div class="page">
     <div class="sidebar">

@@ -1,7 +1,14 @@
+@inject IServiceProvider _services
+
 @* Input for one property, the kind of the input depends on its type *@
 
 <div class="editor">
-    @if (Field.ValueType == typeof(bool) && !Field.IsNullable)
+    @if (_isReference)
+    {
+        <ComponentReferencePicker Draft="@Draft" Field="@Field" Id="@Id" AutoOpen="@AutoOpen" Disabled="@Disabled"
+                                  Changed="@Changed" Closed="@Closed"/>
+    }
+    else if (Field.ValueType == typeof(bool) && !Field.IsNullable)
     {
         <input id="@Id" type="checkbox" role="switch" class="switch" aria-label="@Field.DisplayName" @ref="_input"
                checked="@(Draft.GetText(Field) == bool.TrueString)" disabled="@Disabled" @onchange="@ChangeAsync"/>
@@ -46,7 +53,21 @@
     /// </summary>
     [Parameter] public EventCallback Changed { get; set; }
 
+    /// <summary>
+    /// Opens the dropdown of a foreign key right away
+    /// </summary>
+    [Parameter] public bool AutoOpen { get; set; }
+
+    /// <summary>
+    /// Called when the dropdown of a foreign key closes
+    /// </summary>
+    [Parameter] public EventCallback Closed { get; set; }
+
     private ElementReference _input;
+    private bool _isReference;
+
+    protected override void OnInitialized() =>
+        _isReference = ComponentReferencePicker.IsAvailable(_services, Field);
 
     private string? Error => Draft.GetError(Field);
 
@@ -54,7 +75,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && AutoFocus)
+        if (firstRender && AutoFocus && !_isReference)
             await _input.FocusAsync();
     }
 

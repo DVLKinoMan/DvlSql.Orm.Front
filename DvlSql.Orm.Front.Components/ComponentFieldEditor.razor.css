@@ -87,3 +87,28 @@
         transition: none;
     }
 }
+
+/* Dropdown of a foreign key looks like the other inputs */
+.editor ::deep .picker {
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding-block: 0;
+    border: 1px solid var(--rz-base-400);
+    border-radius: 0.5rem;
+    background: var(--rz-base-background-color, #fff);
+}
+
+.editor ::deep .picker:hover {
+    border-color: var(--rz-base-600);
+}
+
+.editor ::deep .picker.rz-state-focus,
+.editor ::deep .picker:focus-within {
+    border-color: var(--rz-primary);
+    box-shadow: 0 0 0 3px var(--rz-primary-lighter);
+}
+
+.editor ::deep .picker .rz-dropdown-label {
+    padding-block: 0;
+    line-height: calc(2.25rem - 2px);
+}

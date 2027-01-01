@@ -1,0 +1,143 @@
+@inject IServiceProvider _services
+
+@* Dropdown to choose the row a foreign key points to. Searches on the server, so the table can have any size *@
+
+<RadzenDropDown @ref="_dropDown" TValue="Option" class="picker" Style="width: 100%"
+                Data="@_options" TextProperty="Text"
+                Value="@Selected" ValueChanged="@ChooseAsync"
+                LoadData="@SearchAsync" AllowFiltering="true" FilterDelay="300" FilterPlaceholder="Search…"
+                AllowClear="@Field.IsNullable" Placeholder="Choose…" Disabled="@Disabled"
+                OpenOnFocus="@AutoOpen" Close="@Closed" InputAttributes="@_inputAttributes">
+    <EmptyTemplate>
+        <div class="note">@(_error ?? "Nothing found")</div>
+    </EmptyTemplate>
+    <FooterTemplate>
+        @if (_hasMore)
+        {
+            <div class="note">First @MaxOptions are shown, search to find others</div>
+        }
+    </FooterTemplate>
+</RadzenDropDown>
+
+@code {
+    [Parameter, EditorRequired] public EntityDraft Draft { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    [Parameter] public string? Id { get; set; }
+
+    [Parameter] public bool AutoOpen { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback Changed { get; set; }
+
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private const int MaxOptions = 50;
+
+    private RadzenDropDown<Option>? _dropDown;
+    private Dictionary<string, object> _inputAttributes = [];
+    private IEntityClient _client = default!;
+    private List<Option> _options = [];
+    private DvlSqlEntityBase? _current;
+    private string? _error;
+    private bool _hasMore;
+    private int _searchNumber;
+
+    private Option? Selected =>
+        Draft.GetReferenceId(Field) is { } id
+            ? _options.Find(o => o.Id.Equals(id)) ?? CreateOption(id, _current)
+            : null;
+
+    /// <summary>
+    /// Without a service there is nowhere to take the rows from
+    /// </summary>
+    public static bool IsAvailable(IServiceProvider services, SelectMetadata field) =>
+        field.ReferenceType != null && EntityClients.Find(services, field.ReferenceType) != null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _client = EntityClients.Find(_services, Field.ReferenceType!)!;
+        _inputAttributes = new Dictionary<string, object> { ["aria-label"] = Field.DisplayName };
+        if (Id != null)
+            _inputAttributes["id"] = Id;
+
+        // The chosen row is shown at once, even when it is not among the first ones
+        _current = Draft.GetReference(Field);
+        SetOptions([]);
+        await SearchAsync(new LoadDataArgs());
+        if (_current != null || Draft.GetReferenceId(Field) is not { } id)
+            return;
+
+        try
+        {
+            _current = await _client.GetByIdAsync(id);
+            SetOptions(_options.Select(o => o.Entity).OfType<DvlSqlEntityBase>().ToList());
+        }
+        catch (Exception)
+        {
+            // The Id itself is still shown
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AutoOpen && _dropDown != null)
+            await _dropDown.FocusAsync();
+    }
+
+    private async Task SearchAsync(LoadDataArgs args)
+    {
+        int number = ++_searchNumber;
+        try
+        {
+            _error = null;
+            var found = await _client.SearchAsync(args.Filter, MaxOptions + 1);
+            // Answers can come in another order than they were asked
+            if (number != _searchNumber)
+                return;
+
+            _hasMore = found.Count > MaxOptions;
+            SetOptions(found.Take(MaxOptions).ToList(), args.Filter);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to load: {ErrorText.Get(ex)}";
+            SetOptions([]);
+        }
+
+        StateHasChanged();
+    }
+
+    private void SetOptions(List<DvlSqlEntityBase> found, string? filter = null)
+    {
+        var options = found.Select(e => CreateOption(EntityTypes.GetId(e)!, e)).ToList();
+        object? id = Draft.GetReferenceId(Field);
+        if (id != null && string.IsNullOrWhiteSpace(filter) && options.All(o => !o.Id.Equals(id)))
+            options.Insert(0, CreateOption(id, _current));
+
+        _options = options;
+    }
+
+    private static Option CreateOption(object id, DvlSqlEntityBase? entity) =>
+        new(id, entity == null ? $"{id}" : EntityTypes.GetText(entity), entity);
+
+    private Task ChooseAsync(Option? option)
+    {
+        if (Equals(option?.Id, Draft.GetReferenceId(Field)))
+            return Task.CompletedTask;
+
+        _current = option?.Entity;
+        Draft.SetReference(Field, _current);
+        return Changed.InvokeAsync();
+    }
+
+    public record Option(object Id, string Text, DvlSqlEntityBase? Entity)
+    {
+        // The list is loaded many times, the same row must stay selected
+        public virtual bool Equals(Option? other) => Id.Equals(other?.Id) && Text == other?.Text;
+
+        public override int GetHashCode() => Id.GetHashCode();
+    }
+}

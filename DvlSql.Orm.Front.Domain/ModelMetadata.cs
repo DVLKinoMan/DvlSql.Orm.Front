@@ -94,6 +94,16 @@ public class SelectMetadata(
     public bool IsNullable { get; } = CanBeNull(propInfo);
 
     /// <summary>
+    /// Model which a foreign key points to, from [ForeignKey(typeof(...))]. Null for other properties
+    /// </summary>
+    public Type? ReferenceType { get; } = propInfo.GetCustomAttribute<ForeignKeyAttribute>()?.Type;
+
+    /// <summary>
+    /// Property with the model of the foreign key: Country for CountryId. Null when there is none
+    /// </summary>
+    public PropertyInfo? Navigation { get; } = GetNavigation(propInfo);
+
+    /// <summary>
     /// How this column opens the details of the row. Columns of included models belong to another row, so they don't
     /// </summary>
     public ViewableAttribute? ViewTrigger { get; } = GetTrigger<ViewableAttribute>(propInfo, parents);
@@ -133,6 +143,31 @@ public class SelectMetadata(
                 .OfType<object>();
 
         return current.Select(Property.GetValue).OfType<object>();
+    }
+
+    /// <summary>
+    /// Object which has the property: the root itself or its included model. Null when that is not loaded or is a collection
+    /// </summary>
+    public DvlSqlEntityBase? GetOwner(DvlSqlEntityBase root)
+    {
+        var owner = root;
+        foreach (var parent in Parents)
+            owner = owner == null ? null : parent.GetValue(owner) as DvlSqlEntityBase;
+
+        return owner;
+    }
+
+    private static PropertyInfo? GetNavigation(PropertyInfo property)
+    {
+        if (property.GetCustomAttribute<ForeignKeyAttribute>()?.Type is not { } type)
+            return null;
+
+        // There can be several references to the same model: HomeAddressId and WorkAddressId
+        var candidates = property.ReflectedType!.GetProperties()
+            .Where(p => p.PropertyType == type && p.CanWrite)
+            .ToList();
+        return candidates.Find(p => property.Name == $"{p.Name}Id")
+               ?? (candidates.Count == 1 ? candidates[0] : null);
     }
 
     private static T? GetTrigger<T>(PropertyInfo property, IReadOnlyList<PropertyInfo>? parents)

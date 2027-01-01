@@ -13,7 +13,14 @@ public class EntityDraft
     private readonly IReadOnlyList<SelectMetadata> _fields;
     private readonly Dictionary<SelectMetadata, string> _texts = [];
     private readonly Dictionary<SelectMetadata, string> _errors = [];
+
+    // Rows chosen for foreign keys, to show them even when the model has no property for them
+    private readonly Dictionary<SelectMetadata, DvlSqlEntityBase> _chosen = [];
     private DvlSqlEntityBase _original;
+
+    // Properties of included models are compared with this one. It differs from the original after another
+    // country is chosen: its name is not the same as before, but nobody edited it
+    private DvlSqlEntityBase _base;
 
     /// <summary>
     /// The row with the changes applied
@@ -22,6 +29,11 @@ public class EntityDraft
 
     public bool IsNew { get; }
 
+    /// <summary>
+    /// True after a new row is added
+    /// </summary>
+    public bool IsAdded { get; private set; }
+
     /// <param name="entity">Row to edit, or an empty one to add</param>
     /// <param name="fields">The only properties which can be changed</param>
     /// <param name="isNew">True to add the row</param>
@@ -29,6 +41,7 @@ public class EntityDraft
     {
         _fields = fields;
         _original = Copy(entity);
+        _base = Copy(entity);
         Current = Copy(entity);
         IsNew = isNew;
 
@@ -42,14 +55,17 @@ public class EntityDraft
 
     public bool HasChanges => _fields.Any(IsChanged);
 
+    /// <summary>
+    /// The row itself is changed, not only its included models
+    /// </summary>
+    public bool HasOwnChanges => _fields.Any(f => f.Parents.Count == 0 && IsChanged(f));
+
     // Text which can't be converted to the type of the property is a change too: it must not disappear silently
     public bool IsChanged(SelectMetadata field) =>
         (_texts.TryGetValue(field, out string? text) && (!IsNew || text.Length > 0))
-        || !Equals(GetValue(_original, field), GetValue(Current, field));
+        || !Equals(GetValue(GetBase(field), field), GetValue(Current, field));
 
     public string? GetError(SelectMetadata field) => _errors.GetValueOrDefault(field);
-
-    public object? GetOriginalValue(SelectMetadata field) => GetValue(_original, field);
 
     /// <summary>
     /// Text for the input: what the user typed, or the value
@@ -57,21 +73,28 @@ public class EntityDraft
     public string GetText(SelectMetadata field) =>
         _texts.TryGetValue(field, out string? text) ? text : ValueText.ToInput(GetValue(Current, field));
 
+    /// <summary>
+    /// Text to show when the field is not being edited
+    /// </summary>
+    public string Format(SelectMetadata field) =>
+        _texts.TryGetValue(field, out string? text) ? text
+        : _chosen.TryGetValue(field, out var chosen) ? EntityTypes.GetText(chosen)
+        : ValueText.Format(Current, field);
+
+    public string FormatOriginal(SelectMetadata field) => ValueText.Format(GetBase(field), field);
+
     public void SetText(SelectMetadata field, string? text)
     {
-        if (!_fields.Contains(field))
-            throw new InvalidOperationException($"{field.DisplayName} can't be changed");
-
+        var owner = GetEditableOwner(field);
         text ??= string.Empty;
-        _texts.Remove(field);
-        _errors.Remove(field);
+        object? saved = GetValue(GetBase(field), field);
 
         // Typing the old text again is the same as not changing it, even if the text is less precise than the value
-        if (text == ValueText.ToInput(GetValue(_original, field)))
-            field.Property.SetValue(Current, GetValue(_original, field));
+        if (text == ValueText.ToInput(saved))
+            SetValue(field, owner, saved, null);
         else if (ValueText.TryParse(field.ValueType, text, out object? value) && (value != null || field.IsNullable))
         {
-            field.Property.SetValue(Current, value);
+            SetValue(field, owner, value, null);
             Validate(field);
         }
         else
@@ -81,12 +104,49 @@ public class EntityDraft
         }
     }
 
-    public void Revert(SelectMetadata field) => SetText(field, ValueText.ToInput(GetValue(_original, field)));
+    /// <summary>
+    /// Row which the foreign key points to now, when it is known
+    /// </summary>
+    public DvlSqlEntityBase? GetReference(SelectMetadata field)
+    {
+        var reference = _chosen.GetValueOrDefault(field)
+                        ?? (field.GetOwner(Current) is { } owner
+                            ? field.Navigation?.GetValue(owner) as DvlSqlEntityBase
+                            : null);
+
+        return Equals(EntityTypes.GetId(reference), GetValue(Current, field)) ? reference : null;
+    }
+
+    public object? GetReferenceId(SelectMetadata field) =>
+        _texts.ContainsKey(field) ? null : GetValue(Current, field);
+
+    /// <summary>
+    /// Points the foreign key to another row, or to nothing
+    /// </summary>
+    public void SetReference(SelectMetadata field, DvlSqlEntityBase? reference)
+    {
+        var owner = GetEditableOwner(field);
+        if (reference == null && !field.IsNullable)
+        {
+            _texts[field] = string.Empty;
+            _errors[field] = "Required";
+            return;
+        }
+
+        SetValue(field, owner, EntityTypes.GetId(reference), reference);
+        if (reference != null)
+            _chosen[field] = reference;
+        Validate(field);
+    }
+
+    public void Revert(SelectMetadata field) => SetText(field, ValueText.ToInput(GetValue(GetBase(field), field)));
 
     public void Revert()
     {
         _texts.Clear();
         _errors.Clear();
+        _chosen.Clear();
+        _base = Copy(_original);
         Current = Copy(_original);
     }
 
@@ -95,14 +155,28 @@ public class EntityDraft
     /// </summary>
     public void Rebase(DvlSqlEntityBase entity)
     {
-        var changed = _fields.Where(f => !Equals(GetValue(_original, f), GetValue(Current, f)))
-            .Select(f => (f.Property, Value: GetValue(Current, f)))
+        var changed = _fields
+            .Where(f => !Equals(GetValue(GetBase(f), f), GetValue(Current, f)))
+            .OrderBy(f => f.Parents.Count)
+            .Select(f => (Field: f, Value: GetValue(Current, f), OwnerId: EntityTypes.GetId(f.GetOwner(Current)),
+                Reference: GetReference(f)))
             .ToList();
 
         _original = Copy(entity);
+        _base = Copy(entity);
         Current = Copy(entity);
-        foreach (var (property, value) in changed)
-            property.SetValue(Current, value);
+        foreach (var (field, value, ownerId, reference) in changed)
+            // The row can point to another country now, changes of the old one don't belong to it
+            if (field.GetOwner(Current) is { } owner
+                && (field.Parents.Count == 0 || Equals(EntityTypes.GetId(owner), ownerId)))
+            {
+                string? error = GetError(field);
+                SetValue(field, owner, value, reference);
+                if (reference != null)
+                    _chosen[field] = reference;
+                if (error != null)
+                    _errors[field] = error;
+            }
     }
 
     /// <summary>
@@ -112,7 +186,6 @@ public class EntityDraft
     {
         foreach (var field in _fields.Where(f => !_texts.ContainsKey(f) && (IsNew || IsChanged(f))))
             Validate(field);
-
         foreach (var (field, text) in _texts)
             if (text.Length == 0)
                 _errors[field] = "Required";
@@ -129,35 +202,100 @@ public class EntityDraft
     /// Makes the object to send to the API. It has only the columns of the row, without included models
     /// </summary>
     /// <exception cref="InvalidOperationException">Something not editable was changed</exception>
-    public DvlSqlEntityBase ToEntity()
+    public DvlSqlEntityBase ToEntity() =>
+        ToEntity(Current, _original, _fields.Where(f => f.Parents.Count == 0));
+
+    /// <summary>
+    /// Changed included models, they are saved with their own services
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Something not editable was changed</exception>
+    internal IEnumerable<IncludedChange> GetIncludedChanges() =>
+        from field in _fields
+        where field.Parents.Count > 0
+        group field by string.Join('.', field.Parents.Select(p => p.Name))
+        into fields
+        let owner = fields.First().GetOwner(Current)
+        let saved = fields.First().GetOwner(_base)
+        where owner != null && saved != null
+        let entity = ToEntity(owner, saved, fields)
+        let changed = fields.Where(IsChanged).Select(f => f.Property).ToList()
+        where changed.Count > 0
+        select new IncludedChange(entity, changed);
+
+    /// <summary>
+    /// The row is saved, so its values are not changes anymore
+    /// </summary>
+    internal void AcceptOwnChanges()
     {
-        var columns = GetColumns(Current).ToList();
-        var forbidden = columns
-            .Where(c => _fields.All(f => f.Property.Name != c.Name)
-                        && !Equals(c.GetValue(_original), c.GetValue(Current)))
-            .Select(c => c.Name)
-            .ToList();
-        if (forbidden.Count > 0)
-            throw new InvalidOperationException(
-                $"Nothing was saved, because these columns are not editable but were changed: {string.Join(", ", forbidden)}");
+        IsAdded = IsNew;
+        foreach (var field in _fields.Where(f => f.Parents.Count == 0))
+        {
+            field.Property.SetValue(_original, GetValue(Current, field));
+            field.Navigation?.SetValue(_original, field.Navigation.GetValue(Current));
+        }
+    }
 
-        var entity = (DvlSqlEntityBase)Activator.CreateInstance(Current.GetType())!;
-        foreach (var column in columns)
-            column.SetValue(entity, column.GetValue(Current));
+    /// <summary>
+    /// Included models are saved
+    /// </summary>
+    internal void AcceptIncludedChanges()
+    {
+        foreach (var field in _fields.Where(f => f.Parents.Count > 0))
+            if (field.GetOwner(_base) is { } owner)
+                field.Property.SetValue(owner, GetValue(Current, field));
+    }
 
-        return entity;
+    private DvlSqlEntityBase GetBase(SelectMetadata field) => field.Parents.Count == 0 ? _original : _base;
+
+    private DvlSqlEntityBase GetEditableOwner(SelectMetadata field) =>
+        _fields.Contains(field) && field.GetOwner(Current) is { } owner
+            ? owner
+            : throw new InvalidOperationException($"{field.DisplayName} can't be changed");
+
+    private void SetValue(SelectMetadata field, DvlSqlEntityBase owner, object? value, DvlSqlEntityBase? reference)
+    {
+        _texts.Remove(field);
+        _errors.Remove(field);
+        _chosen.Remove(field);
+        bool isSame = Equals(field.Property.GetValue(owner), value);
+        field.Property.SetValue(owner, value);
+        if (field.Navigation == null || (isSame && reference == null))
+            return;
+
+        // Another country was chosen: show it at once and forget the changes of the previous one
+        var savedOwner = field.GetOwner(_original);
+        if (Equals(EntityTypes.GetId(savedOwner), EntityTypes.GetId(owner))
+            && field.Navigation.GetValue(savedOwner) is DvlSqlEntityBase saved && Equals(EntityTypes.GetId(saved), value))
+            reference = saved;
+        field.Navigation.SetValue(owner, reference);
+        if (field.GetOwner(_base) is { } baseOwner)
+            field.Navigation.SetValue(baseOwner, reference);
+        CopyIncluded(Current);
+        CopyIncluded(_base);
+
+        int depth = field.Parents.Count;
+        foreach (var inside in _fields.Where(f => f.Parents.Count > depth && f.Parents[depth] == field.Navigation
+                                                                       && f.Parents.Take(depth).SequenceEqual(field.Parents)))
+        {
+            _texts.Remove(inside);
+            _errors.Remove(inside);
+            _chosen.Remove(inside);
+        }
     }
 
     private void Validate(SelectMetadata field)
     {
-        object? value = GetValue(Current, field);
+        if (field.GetOwner(Current) is not { } owner)
+            return;
+
+        object? value = field.Property.GetValue(owner);
         string? error = value is null or "" && !field.IsNullable
             ? "Required"
             : value is string text && field.Property.GetCustomAttribute<SizeAttribute>() is { Size: > 0 } size
                                    && text.Length > size.Size
                 ? $"At most {size.Size} characters"
                 : field.Property.GetCustomAttributes<ValidationAttribute>()
-                    .Select(a => a.GetValidationResult(value, new ValidationContext(Current)
+                    .Select(a => a.GetValidationResult(value, new ValidationContext(owner)
                     {
                         MemberName = field.Property.Name,
                         DisplayName = field.DisplayName
@@ -170,14 +308,57 @@ public class EntityDraft
             _errors[field] = error;
     }
 
+    private static DvlSqlEntityBase ToEntity(DvlSqlEntityBase current, DvlSqlEntityBase saved,
+        IEnumerable<SelectMetadata> editable)
+    {
+        var editableNames = editable.Select(f => f.Property.Name).ToHashSet();
+        var columns = current.GetType().PrimitiveProperties(selectIgnored: true).ToList();
+        var forbidden = columns
+            .Where(c => !editableNames.Contains(c.Name) && !Equals(c.GetValue(saved), c.GetValue(current)))
+            .Select(c => c.Name)
+            .ToList();
+        if (forbidden.Count > 0)
+            throw new InvalidOperationException(
+                $"Nothing was saved, because these columns are not editable but were changed: {string.Join(", ", forbidden)}");
+
+        var entity = (DvlSqlEntityBase)Activator.CreateInstance(current.GetType())!;
+        foreach (var column in columns)
+            column.SetValue(entity, column.GetValue(current));
+
+        return entity;
+    }
+
     private static bool IsDefault(object? value, Type type) => Equals(value, Activator.CreateInstance(type));
 
-    private static object? GetValue(DvlSqlEntityBase entity, SelectMetadata field) => field.Property.GetValue(entity);
+    private static object? GetValue(DvlSqlEntityBase root, SelectMetadata field) =>
+        field.GetOwner(root) is { } owner ? field.Property.GetValue(owner) : null;
 
-    private static IEnumerable<PropertyInfo> GetColumns(DvlSqlEntityBase entity) =>
-        entity.GetType().PrimitiveProperties(selectIgnored: true);
+    private DvlSqlEntityBase Copy(DvlSqlEntityBase entity)
+    {
+        var copy = CopyOne(entity);
+        CopyIncluded(copy);
 
-    private static DvlSqlEntityBase Copy(DvlSqlEntityBase entity)
+        return copy;
+    }
+
+    // Editable included models need their own copies: rows of the grid can share them
+    private void CopyIncluded(DvlSqlEntityBase root)
+    {
+        var paths = _fields
+            .SelectMany(f => Enumerable.Range(1, f.Parents.Count).Select(n => f.Parents.Take(n).ToList()))
+            .DistinctBy(path => string.Join('.', path.Select(p => p.Name)))
+            .OrderBy(path => path.Count);
+        foreach (var path in paths)
+        {
+            DvlSqlEntityBase? owner = root;
+            foreach (var parent in path.SkipLast(1))
+                owner = owner == null ? null : parent.GetValue(owner) as DvlSqlEntityBase;
+            if (owner != null && path[^1].GetValue(owner) is DvlSqlEntityBase included)
+                path[^1].SetValue(owner, CopyOne(included));
+        }
+    }
+
+    private static DvlSqlEntityBase CopyOne(DvlSqlEntityBase entity)
     {
         var copy = (DvlSqlEntityBase)Activator.CreateInstance(entity.GetType())!;
         foreach (var property in entity.GetType().GetProperties()
@@ -187,3 +368,7 @@ public class EntityDraft
         return copy;
     }
 }
+
+/// <param name="Entity">Included model with the changes, ready to send</param>
+/// <param name="Changed">Properties which were changed</param>
+internal record IncludedChange(DvlSqlEntityBase Entity, IReadOnlyList<PropertyInfo> Changed);

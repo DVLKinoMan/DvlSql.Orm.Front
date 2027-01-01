@@ -2,6 +2,7 @@
 @typeparam TId
 
 @inject DialogService _dialogService
+@inject IServiceProvider _services
 
 @* Form to edit a row or to add a new one, used in the dialog and on the page *@
 
@@ -13,23 +14,37 @@
         <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">@_error</RadzenAlert>
     }
 
-    <div class="fields">
-        @foreach (var field in Fields)
-        {
-            string id = $"{_idPrefix}-{field.Property.Name}";
-            <div class="field @(!_draft.IsNew && _draft.IsChanged(field) ? "changed" : null)">
-                <label for="@id">
-                    @field.DisplayName
-                    @if (!field.IsNullable && field.ValueType != typeof(bool))
-                    {
-                        <span class="required" title="Required" aria-hidden="true">*</span>
-                    }
-                </label>
-                <ComponentFieldEditor Id="@id" Draft="@_draft" Field="@field" Disabled="@_saving"
-                                      AutoFocus="@(field == Fields[0])" Changed="@StateHasChanged"/>
+    @foreach (var section in Fields.GroupBy(f => string.Join(" / ", f.Parents.Select(p => p.Name))))
+    {
+        // For example a person without a country
+        if (section.First().GetOwner(_draft.Current) is not { } owner)
+            continue;
+
+        <fieldset @key="@((section.Key, EntityTypes.GetId(owner)))" class="@(section.Key.Length > 0 ? "included" : null)">
+            @if (section.Key.Length > 0)
+            {
+                <legend>@section.Key</legend>
+                <p class="shared"><RadzenIcon Icon="info"/> Changes are visible everywhere @EntityTypes.GetText(owner) is used</p>
+            }
+            <div class="fields">
+                @foreach (var field in section)
+                {
+                    string id = $"{_idPrefix}-{field.PropertyPath}";
+                    <div class="field @(!_draft.IsNew && _draft.IsChanged(field) ? "changed" : null)">
+                        <label for="@id">
+                            @field.DisplayName
+                            @if (!field.IsNullable && field.ValueType != typeof(bool))
+                            {
+                                <span class="required" title="Required" aria-hidden="true">*</span>
+                            }
+                        </label>
+                        <ComponentFieldEditor Id="@id" Draft="@_draft" Field="@field" Disabled="@_saving"
+                                              AutoFocus="@(field == Fields[0])" Changed="@StateHasChanged"/>
+                    </div>
+                }
             </div>
-        }
-    </div>
+        </fieldset>
+    }
 
     <div class="buttons">
         <RadzenButton Text="Cancel" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@_saving"
@@ -54,7 +69,7 @@
     [Parameter] public TItem? Item { get; set; }
 
     /// <summary>
-    /// Called with true after saving and with false after cancelling
+    /// Called with true when something was saved and with false otherwise
     /// </summary>
     [Parameter] public EventCallback<bool> OnClosed { get; set; }
 
@@ -63,6 +78,7 @@
     private string? _error;
     private bool _saving;
     private bool _closed;
+    private bool _anySaved;
 
     private bool HasUnsavedChanges => !_closed && _draft.HasChanges;
 
@@ -72,27 +88,20 @@
     private async Task SaveAsync()
     {
         _error = null;
+        // Errors of the fields are shown next to them
         if (_saving || !_draft.Validate() || (!_draft.IsNew && !_draft.HasChanges))
             return;
 
-        try
-        {
-            _saving = true;
-            var command = new DvlCommand<TItem> { Entity = (TItem)_draft.ToEntity() };
-            await (_draft.IsNew ? Service.AddAsync(command) : Service.UpdateAsync(command));
-            _closed = true;
-        }
-        catch (Exception ex)
-        {
-            _error = $"Not saved: {ErrorText.Get(ex)}";
-        }
-        finally
-        {
-            _saving = false;
-        }
+        _saving = true;
+        var result = await DraftSaver.SaveAsync(Service, _services, [_draft]);
+        _saving = false;
+        _anySaved |= result.AnySaved;
+        _error = result.Error;
+        if (_error != null)
+            return;
 
-        if (_closed)
-            await OnClosed.InvokeAsync(true);
+        _closed = true;
+        await OnClosed.InvokeAsync(true);
     }
 
     private async Task CancelAsync()
@@ -101,7 +110,8 @@
             return;
 
         _closed = true;
-        await OnClosed.InvokeAsync(false);
+        // After an error a part can be saved already, then the list must be loaded again
+        await OnClosed.InvokeAsync(_anySaved);
     }
 
     private async Task ConfirmLeavingAsync(LocationChangingContext context)
