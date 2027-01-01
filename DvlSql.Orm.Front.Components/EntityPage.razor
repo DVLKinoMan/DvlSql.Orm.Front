@@ -1,0 +1,72 @@
+@page "/{Model}/view/{Id}"
+@page "/{Model}/edit/{Id}"
+@page "/{Model}/add"
+
+@inject IModelMetadataService _modelMetadataService
+@inject NavigationManager _navigation
+
+@* View, edit and add pages of all models. The app gets them with AdditionalAssemblies in its Router *@
+
+@if (_pageType == null)
+{
+    <p role="alert">Sorry, there's nothing at this address.</p>
+}
+else
+{
+    <DynamicComponent @key="@_navigation.Uri" Type="@_pageType" Parameters="@_parameters"/>
+}
+
+@code {
+    [Parameter] public string Model { get; set; } = string.Empty;
+
+    [Parameter] public string? Id { get; set; }
+
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    /// <summary>
+    /// False in links from a list which doesn't allow editing
+    /// </summary>
+    [SupplyParameterFromQuery] public bool? Editable { get; set; }
+
+    private Type? _pageType;
+    private Dictionary<string, object?> _parameters = [];
+
+    protected override void OnParametersSet()
+    {
+        _pageType = null;
+        var metadata = _modelMetadataService.GetAllMetadata()
+            .FirstOrDefault(m => m.SingularName.Equals(Model, StringComparison.OrdinalIgnoreCase));
+        string mode = new Uri(_navigation.Uri).AbsolutePath.TrimEnd('/').Split('/')[Id == null ? ^1 : ^2].ToLowerInvariant();
+        var action = mode switch
+        {
+            "view" => metadata?.Viewing,
+            "edit" => metadata?.Editing,
+            _ => metadata?.Adding
+        };
+        if (action?.Page != true || GetIdType(metadata!.EntityType) is not { } idType)
+            return;
+
+        object? id = null;
+        if (Id != null && (!ValueText.TryParse(idType, Id, out id) || id == null))
+            return;
+
+        _parameters = new Dictionary<string, object?>
+        {
+            ["Metadata"] = metadata,
+            ["Id"] = id ?? (idType.IsValueType ? Activator.CreateInstance(idType) : null),
+            ["IsNew"] = mode == "add",
+            ["IsEdit"] = mode == "edit",
+            ["CanEdit"] = Editable != false,
+            ["ReturnUrl"] = EntityPageUrl.GetSafeReturnUrl(ReturnUrl)
+        };
+        _pageType = typeof(ComponentEntityPage<,>).MakeGenericType(metadata.EntityType, idType);
+    }
+
+    private static Type? GetIdType(Type? type)
+    {
+        while (type != null && !(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(DvlSqlEntityBase<>)))
+            type = type.BaseType;
+
+        return type?.GetGenericArguments()[0];
+    }
+}

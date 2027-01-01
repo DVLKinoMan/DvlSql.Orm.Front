@@ -1,0 +1,130 @@
+@typeparam TItem where TItem : DvlSqlEntityBase<TId>
+@typeparam TId
+
+@inject IDvlService<TItem, TId> _service
+@inject NavigationManager _navigation
+@inject NotificationService _notificationService
+
+<PageTitle>@Title</PageTitle>
+
+<div class="entity">
+    <a class="back" href="@(ReturnUrl.Length == 0 ? "./" : ReturnUrl)">
+        <RadzenIcon Icon="arrow_back"/> Back
+    </a>
+
+    <header>
+        <h1>@Title</h1>
+        @if (!IsNew && !IsEdit && _item != null && CanEdit && Metadata.Editing?.Page == true)
+        {
+            <a class="edit" href="@EntityPageUrl.Edit(Metadata, Id!, _navigation.ToBaseRelativePath(_navigation.Uri))">
+                <RadzenIcon Icon="edit"/> Edit
+            </a>
+        }
+    </header>
+
+    @if (_warning != null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" AllowClose="false">@_warning</RadzenAlert>
+    }
+
+    @if (_error != null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">@_error</RadzenAlert>
+    }
+    else if (IsNew || (IsEdit && _item != null))
+    {
+        <div class="card">
+            <ComponentEntityEditor TItem="TItem" TId="TId" Service="@_service" Item="@_item"
+                                   Fields="@((IsNew ? Metadata.Adding : Metadata.Editing)!.Fields)" OnClosed="@Close"/>
+        </div>
+    }
+    else if (_item != null)
+    {
+        <ComponentEntityDetails Metadata="@Metadata" Item="@_item"/>
+    }
+    else
+    {
+        <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" ProgressBarStyle="ProgressBarStyle.Primary"/>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ModelMetadata Metadata { get; set; } = default!;
+
+    [Parameter] public TId? Id { get; set; }
+
+    [Parameter] public bool IsNew { get; set; }
+
+    [Parameter] public bool IsEdit { get; set; }
+
+    /// <summary>
+    /// False when the list which opened the page doesn't allow editing
+    /// </summary>
+    [Parameter] public bool CanEdit { get; set; } = true;
+
+    [Parameter] public string ReturnUrl { get; set; } = string.Empty;
+
+    private TItem? _item;
+    private string? _error;
+    private string? _warning;
+
+    private string Title => IsNew ? $"New {Metadata.SingularName}"
+        : IsEdit ? $"Edit {Metadata.SingularName} #{Id}"
+        : $"{Metadata.SingularName} #{Id}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsNew)
+            return;
+
+        try
+        {
+            _item = await LoadAsync();
+            if (_item == null)
+                _error = $"{Metadata.SingularName} #{Id} was not found.";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to load: {ErrorText.Get(ex)}";
+        }
+    }
+
+    private async Task<TItem?> LoadAsync()
+    {
+        // Included models are not editable, so the form doesn't need them
+        var includes = IsEdit ? [] : Metadata.GetLongestIncludes();
+        try
+        {
+            return await GetByIdAsync(includes);
+        }
+        catch (Exception) when (includes.Count > 0)
+        {
+            // The row itself is still useful when only its included models can't be loaded
+            var item = await GetByIdAsync([]);
+            if (item != null)
+                _warning = "Related data could not be loaded.";
+            return item;
+        }
+    }
+
+    private async Task<TItem?> GetByIdAsync(List<string> includes)
+    {
+        try
+        {
+            return await _service.GetByIdAsync(new DvlQueryById<TId> { Id = Id!, Includes = includes });
+        }
+        catch (Refit.ApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NoContent)
+        {
+            // The API answers with an empty body when there is no such row
+            return null;
+        }
+    }
+
+    private void Close(bool saved)
+    {
+        if (saved)
+            _notificationService.Notify(NotificationSeverity.Success, $"{Metadata.SingularName} saved");
+
+        _navigation.NavigateTo(ReturnUrl);
+    }
+}

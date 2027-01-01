@@ -1,0 +1,112 @@
+@typeparam TItem where TItem : DvlSqlEntityBase<TId>
+@typeparam TId
+
+@inject DialogService _dialogService
+
+@* Form to edit a row or to add a new one, used in the dialog and on the page *@
+
+<NavigationLock ConfirmExternalNavigation="@HasUnsavedChanges" OnBeforeInternalNavigation="@ConfirmLeavingAsync"/>
+
+<form @onsubmit="@SaveAsync" novalidate>
+    @if (_error != null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">@_error</RadzenAlert>
+    }
+
+    <div class="fields">
+        @foreach (var field in Fields)
+        {
+            string id = $"{_idPrefix}-{field.Property.Name}";
+            <div class="field @(!_draft.IsNew && _draft.IsChanged(field) ? "changed" : null)">
+                <label for="@id">
+                    @field.DisplayName
+                    @if (!field.IsNullable && field.ValueType != typeof(bool))
+                    {
+                        <span class="required" title="Required" aria-hidden="true">*</span>
+                    }
+                </label>
+                <ComponentFieldEditor Id="@id" Draft="@_draft" Field="@field" Disabled="@_saving"
+                                      AutoFocus="@(field == Fields[0])" Changed="@StateHasChanged"/>
+            </div>
+        }
+    </div>
+
+    <div class="buttons">
+        <RadzenButton Text="Cancel" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@_saving"
+                      Click="@CancelAsync"/>
+        <RadzenButton ButtonType="ButtonType.Submit" Icon="check" ButtonStyle="ButtonStyle.Success"
+                      Text="@(_draft.IsNew ? "Add" : "Save")" IsBusy="@_saving" BusyText="Saving"
+                      Disabled="@(_saving || (!_draft.IsNew && !_draft.HasChanges))"/>
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public IDvlService<TItem, TId> Service { get; set; } = default!;
+
+    /// <summary>
+    /// Properties to show in the form, nothing else can be changed
+    /// </summary>
+    [Parameter, EditorRequired] public IReadOnlyList<SelectMetadata> Fields { get; set; } = [];
+
+    /// <summary>
+    /// Row to edit, null to add a new one
+    /// </summary>
+    [Parameter] public TItem? Item { get; set; }
+
+    /// <summary>
+    /// Called with true after saving and with false after cancelling
+    /// </summary>
+    [Parameter] public EventCallback<bool> OnClosed { get; set; }
+
+    private readonly string _idPrefix = $"field-{Guid.NewGuid():N}";
+    private EntityDraft _draft = default!;
+    private string? _error;
+    private bool _saving;
+    private bool _closed;
+
+    private bool HasUnsavedChanges => !_closed && _draft.HasChanges;
+
+    protected override void OnInitialized() =>
+        _draft = new EntityDraft(Item ?? Activator.CreateInstance<TItem>(), Fields, Item == null);
+
+    private async Task SaveAsync()
+    {
+        _error = null;
+        if (_saving || !_draft.Validate() || (!_draft.IsNew && !_draft.HasChanges))
+            return;
+
+        try
+        {
+            _saving = true;
+            var command = new DvlCommand<TItem> { Entity = (TItem)_draft.ToEntity() };
+            await (_draft.IsNew ? Service.AddAsync(command) : Service.UpdateAsync(command));
+            _closed = true;
+        }
+        catch (Exception ex)
+        {
+            _error = $"Not saved: {ErrorText.Get(ex)}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        if (_closed)
+            await OnClosed.InvokeAsync(true);
+    }
+
+    private async Task CancelAsync()
+    {
+        if (HasUnsavedChanges && !await _dialogService.ConfirmDiscardAsync())
+            return;
+
+        _closed = true;
+        await OnClosed.InvokeAsync(false);
+    }
+
+    private async Task ConfirmLeavingAsync(LocationChangingContext context)
+    {
+        if (HasUnsavedChanges && !await _dialogService.ConfirmDiscardAsync())
+            context.PreventNavigation();
+    }
+}

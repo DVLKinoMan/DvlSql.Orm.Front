@@ -1,0 +1,89 @@
+.editor {
+    width: 100%;
+    text-align: start;
+}
+
+.input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 2.25rem;
+    padding: 0 0.65rem;
+    font: inherit;
+    color: inherit;
+    background: var(--rz-base-background-color, #fff);
+    border: 1px solid var(--rz-base-400);
+    border-radius: 0.5rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input:hover {
+    border-color: var(--rz-base-600);
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--rz-primary);
+    box-shadow: 0 0 0 3px var(--rz-primary-lighter);
+}
+
+.input.invalid {
+    border-color: var(--rz-danger);
+}
+
+.input.invalid:focus {
+    box-shadow: 0 0 0 3px var(--rz-danger-lighter);
+}
+
+.error {
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--rz-danger-darker);
+}
+
+.switch {
+    appearance: none;
+    position: relative;
+    display: inline-block;
+    width: 2.5rem;
+    height: 1.4rem;
+    margin: 0.4rem 0;
+    border-radius: 1rem;
+    background: var(--rz-base-400);
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 0.15s;
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s;
+}
+
+.switch:checked {
+    background: var(--rz-success);
+}
+
+.switch:checked::after {
+    transform: translateX(1.1rem);
+}
+
+.switch:focus-visible {
+    outline: 3px solid var(--rz-primary-lighter);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .input, .switch, .switch::after {
+        transition: none;
+    }
+}

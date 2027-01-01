@@ -12,10 +12,15 @@ public class ModelMetadata
     /// <summary>
     /// Plural name to show to the user: "Persons" for PersonModel, "Countries" for CountryModel
     /// </summary>
-    public string DisplayName => ToPlural(
+    public string DisplayName => ToPlural(SingularName);
+
+    /// <summary>
+    /// Name of one row: "Person" for PersonModel. Page addresses start with it too
+    /// </summary>
+    public string SingularName =>
         EntityName.Length > ModelSuffix.Length && EntityName.EndsWith(ModelSuffix, StringComparison.Ordinal)
             ? EntityName[..^ModelSuffix.Length]
-            : EntityName);
+            : EntityName;
 
     public List<SelectMetadata> Selects { get; set; } = [];
 
@@ -25,6 +30,35 @@ public class ModelMetadata
     public List<IDvlFilter> Filters { get; set; } = [];
 
     public List<string> Includes { get; set; } = [];
+
+    /// <summary>
+    /// Includes to send to the API: "Country/Address" loads Country too, so only the longest paths are needed
+    /// </summary>
+    public List<string> GetLongestIncludes() =>
+        Includes
+            .Where(i => !Includes.Any(other => other.StartsWith($"{i}/", StringComparison.Ordinal)))
+            .Distinct()
+            .ToList();
+
+    /// <summary>
+    /// Null when rows have no details
+    /// </summary>
+    public ActionMetadata? Viewing { get; set; }
+
+    /// <summary>
+    /// Null when rows can't be edited
+    /// </summary>
+    public ActionMetadata? Editing { get; set; }
+
+    /// <summary>
+    /// For a list page which turns editing on although the model doesn't: inline and in a dialog, without foreign keys
+    /// </summary>
+    public ActionMetadata? DefaultEditing { get; set; }
+
+    /// <summary>
+    /// Null when rows can't be added
+    /// </summary>
+    public ActionMetadata? Adding { get; set; }
 
     private const string ModelSuffix = "Model";
 
@@ -48,6 +82,26 @@ public class SelectMetadata(
     public string DisplayName { get; set; } = displayName ?? PropertyHelpers.GetPropertyName(propInfo) ?? propInfo.Name;
     public PropertyInfo Property { get; set; } = propInfo;
     public IReadOnlyList<PropertyInfo> Parents { get; } = parents ?? [];
+
+    /// <summary>
+    /// Type without Nullable
+    /// </summary>
+    public Type ValueType => Nullable.GetUnderlyingType(Property.PropertyType) ?? Property.PropertyType;
+
+    /// <summary>
+    /// False for int and string, true for int? and string?
+    /// </summary>
+    public bool IsNullable { get; } = CanBeNull(propInfo);
+
+    /// <summary>
+    /// How this column opens the details of the row. Columns of included models belong to another row, so they don't
+    /// </summary>
+    public ViewableAttribute? ViewTrigger { get; } = GetTrigger<ViewableAttribute>(propInfo, parents);
+
+    /// <summary>
+    /// How this column opens the edit form of the row
+    /// </summary>
+    public EditableAttribute? EditTrigger { get; } = GetTrigger<EditableAttribute>(propInfo, parents);
 
     /// <summary>
     /// Path from the root model, for example "Country.Name"
@@ -79,5 +133,25 @@ public class SelectMetadata(
                 .OfType<object>();
 
         return current.Select(Property.GetValue).OfType<object>();
+    }
+
+    private static T? GetTrigger<T>(PropertyInfo property, IReadOnlyList<PropertyInfo>? parents)
+        where T : DvlRowActionAttribute =>
+        parents is not { Count: > 0 }
+        && property.GetCustomAttribute<T>() is { CellTrigger: not DvlCellTrigger.None } attribute
+            ? attribute
+            : null;
+
+    private static bool CanBeNull(PropertyInfo property)
+    {
+        if (property.PropertyType.IsValueType)
+            return Nullable.GetUnderlyingType(property.PropertyType) != null;
+
+        // Blazor apps have this information only with NullabilityInfoContextSupport in the project file
+        if (AppContext.TryGetSwitch("System.Reflection.NullabilityInfoContext.IsSupported", out bool supported)
+            && !supported)
+            return true;
+
+        return new NullabilityInfoContext().Create(property).WriteState != NullabilityState.NotNull;
     }
 }

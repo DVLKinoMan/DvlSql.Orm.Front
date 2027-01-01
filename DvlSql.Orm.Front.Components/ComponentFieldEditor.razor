@@ -1,0 +1,66 @@
+@* Input for one property, the kind of the input depends on its type *@
+
+<div class="editor">
+    @if (Field.ValueType == typeof(bool) && !Field.IsNullable)
+    {
+        <input id="@Id" type="checkbox" role="switch" class="switch" aria-label="@Field.DisplayName" @ref="_input"
+               checked="@(Draft.GetText(Field) == bool.TrueString)" disabled="@Disabled" @onchange="@ChangeAsync"/>
+    }
+    else if (Field.ValueType == typeof(bool))
+    {
+        <select id="@Id" class="@InputClass" aria-label="@Field.DisplayName" @ref="_input"
+                value="@Draft.GetText(Field)" disabled="@Disabled" @onchange="@ChangeAsync">
+            <option value=""></option>
+            <option value="@bool.TrueString">Yes</option>
+            <option value="@bool.FalseString">No</option>
+        </select>
+    }
+    else
+    {
+        <input id="@Id" class="@InputClass" aria-label="@Field.DisplayName" @ref="_input"
+               aria-invalid="@(Error != null ? "true" : null)" autocomplete="off"
+               type="@(Field.ValueType == typeof(DateTime) ? "datetime-local" : "text")"
+               inputmode="@(ValueText.IsWholeNumber(Field.ValueType) ? "numeric" : ValueText.IsNumber(Field.ValueType) ? "decimal" : null)"
+               value="@Draft.GetText(Field)" disabled="@Disabled" @oninput="@ChangeAsync"/>
+    }
+
+    @if (Error != null)
+    {
+        <div class="error" role="alert">@Error</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EntityDraft Draft { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    [Parameter] public string? Id { get; set; }
+
+    [Parameter] public bool AutoFocus { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>
+    /// Called on every typed letter
+    /// </summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private ElementReference _input;
+
+    private string? Error => Draft.GetError(Field);
+
+    private string InputClass => Error == null ? "input" : "input invalid";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AutoFocus)
+            await _input.FocusAsync();
+    }
+
+    private Task ChangeAsync(ChangeEventArgs args)
+    {
+        Draft.SetText(Field, args.Value?.ToString());
+        return Changed.InvokeAsync();
+    }
+}

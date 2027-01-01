@@ -3,6 +3,7 @@ using System.Text.Json;
 using Dvali.Orm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DvlSql.Orm.Front;
 
@@ -59,9 +60,17 @@ public static class ServiceCollectionExtensions
         };
 
         foreach (var clientType in clientTypes)
+        {
             services.AddRefitClient(clientType, refitSettings)
                 .ConfigureHttpClient(c =>
                     c.BaseAddress = new Uri(Path.Combine(options.GatewayAddress, GetRefitClientRouteName(clientType))));
+
+            // View, edit and add pages know only the model, so the client is available as IDvlService<,> too
+            services.TryAddTransient(
+                clientType.GetInterfaces().First(i =>
+                    i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDvlService<,>)),
+                provider => provider.GetRequiredService(clientType));
+        }
 
         return services;
     }

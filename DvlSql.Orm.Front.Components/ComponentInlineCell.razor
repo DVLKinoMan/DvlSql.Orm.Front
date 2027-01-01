@@ -1,0 +1,119 @@
+@* Cell of an editable column: shows the value, and the input after a click *@
+
+@{
+    var draft = Draft;
+    bool isChanged = draft?.IsChanged(Field) == true;
+    string? error = draft?.GetError(Field);
+}
+
+@if (Field.ValueType == typeof(bool) && !Field.IsNullable)
+{
+    // A switch changes with one click, no need to open anything
+    <div class="toggle @(isChanged ? "changed" : null)">
+        <ComponentFieldEditor Draft="@GetDraft()" Field="@Field" Disabled="@Disabled" Changed="@Changed"/>
+    </div>
+}
+else if (_isOpen && !Disabled)
+{
+    // Enter submits the form. Handled as a key, it would also click the button which appears in the same place
+    <form novalidate @onsubmit="@CloseWithKeyAsync" @onkeydown="@OnKeyDownAsync" @onfocusout="@CloseAsync">
+        <ComponentFieldEditor Draft="@GetDraft()" Field="@Field" AutoFocus="true" Changed="@Changed"/>
+    </form>
+}
+else
+{
+    <div class="cell @(error != null ? "invalid" : isChanged ? "changed" : null)">
+        @if (Link != null)
+        {
+            <span class="link">@Link</span>
+        }
+        <button type="button" class="value @(Link != null ? "behind" : null)" disabled="@Disabled" @ref="_button"
+                title="@(isChanged ? $"Was: {ValueText.FormatOrDash(draft!.GetOriginalValue(Field))}" : "Click to edit")"
+                aria-label="@($"Edit {Field.DisplayName}: {Text}")"
+                @onclick="@(() => _isOpen = true)">
+            @if (Link == null)
+            {
+                <span>@Text</span>
+            }
+            <RadzenIcon Icon="edit" class="pencil"/>
+        </button>
+    </div>
+    @if (error != null)
+    {
+        <div class="error" role="alert">@error</div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public object Row { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    /// <summary>
+    /// Changes of the row, null when there are none
+    /// </summary>
+    [Parameter] public EntityDraft? Draft { get; set; }
+
+    /// <summary>
+    /// Gives the changes of the row and starts them when there are none
+    /// </summary>
+    [Parameter, EditorRequired] public Func<EntityDraft> GetDraft { get; set; } = default!;
+
+    /// <summary>
+    /// Value with the changes applied
+    /// </summary>
+    [Parameter] public string Text { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Shown instead of the value when it also opens the row
+    /// </summary>
+    [Parameter] public RenderFragment? Link { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private ElementReference _button;
+    private object? _row;
+    private bool _isOpen;
+    private bool _focusButton;
+
+    protected override void OnParametersSet()
+    {
+        // The grid can show another row in the same cell
+        if (!ReferenceEquals(_row, Row))
+            _isOpen = false;
+        _row = Row;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusButton)
+            return;
+
+        // Keep the place for the keyboard
+        _focusButton = false;
+        await _button.FocusAsync();
+    }
+
+    private Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape")
+            return Task.CompletedTask;
+
+        GetDraft().Revert(Field);
+        return CloseWithKeyAsync();
+    }
+
+    private Task CloseWithKeyAsync()
+    {
+        _focusButton = true;
+        return CloseAsync();
+    }
+
+    private Task CloseAsync()
+    {
+        _isOpen = false;
+        return Changed.InvokeAsync();
+    }
+}

@@ -1,0 +1,51 @@
+.entity {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.back, .edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+    color: var(--rz-primary);
+    text-decoration: none;
+}
+
+.back:hover {
+    text-decoration: underline;
+}
+
+.edit {
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    color: #fff;
+    background: var(--rz-primary);
+}
+
+.edit:hover {
+    background: var(--rz-primary-dark);
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.25rem;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.card {
+    padding: 1.5rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 0.75rem;
+    background: var(--rz-base-background-color, #fff);
+}

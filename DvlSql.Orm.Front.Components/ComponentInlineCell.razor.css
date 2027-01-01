@@ -1,0 +1,119 @@
+.cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.cell:hover {
+    background: var(--rz-primary-lighter);
+}
+
+.changed {
+    border-radius: 0.5rem;
+    background: var(--rz-warning-lighter);
+    box-shadow: inset 3px 0 0 var(--rz-warning);
+}
+
+.cell.invalid {
+    border-color: var(--rz-danger);
+    background: var(--rz-danger-lighter);
+}
+
+/* The button fills the cell, so a click anywhere in the cell works */
+.value {
+    flex: 1;
+    min-height: 2.25rem;
+    padding: 0.25rem;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: inherit;
+    cursor: text;
+    overflow-wrap: anywhere;
+}
+
+/* Next to a link the button is under it: the link opens the row, the rest of the cell edits it */
+.value.behind {
+    position: absolute;
+    inset: 0;
+}
+
+.link {
+    position: relative;
+    z-index: 1;
+}
+
+.value:disabled {
+    cursor: default;
+}
+
+.value:focus-visible {
+    outline: 2px solid var(--rz-primary);
+    outline-offset: -2px;
+}
+
+/* In the corner, so it doesn't take space from the value */
+.cell ::deep .pencil {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+    height: auto;
+    font-size: 0.9rem;
+    line-height: 1;
+    pointer-events: none;
+    color: var(--rz-primary);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.cell:hover ::deep .pencil,
+.value:focus-visible ::deep .pencil {
+    opacity: 1;
+}
+
+/* There is no hover on touch screens */
+@media (hover: none) {
+    .cell ::deep .pencil {
+        opacity: 0.5;
+    }
+}
+
+.toggle {
+    display: flex;
+    justify-content: center;
+    text-align: center;
+}
+
+.toggle ::deep .editor {
+    width: auto;
+    padding: 0 0.5rem;
+}
+
+.error {
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--rz-danger-darker);
+}
+
+/* Rows are stacked on small screens, with all values on the left */
+@media (max-width: 767.98px) {
+    .cell, .toggle {
+        justify-content: flex-start;
+    }
+
+    .value {
+        text-align: start;
+    }
+
+    .toggle ::deep .editor {
+        padding: 0;
+    }
+}

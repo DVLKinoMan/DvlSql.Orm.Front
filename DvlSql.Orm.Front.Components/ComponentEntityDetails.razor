@@ -1,0 +1,29 @@
+@* All viewable properties of one row, included models are in their own sections *@
+
+<div class="details">
+    @foreach (var section in Metadata.Viewing!.Fields.GroupBy(f => string.Join(" / ", f.Parents.Select(p => p.Name))))
+    {
+        <section>
+            @if (section.Key.Length > 0)
+            {
+                <h3>@section.Key</h3>
+            }
+            <dl>
+                @foreach (var field in section)
+                {
+                    string text = ValueText.Format(field.GetValues(Item));
+                    <div>
+                        <dt>@field.DisplayName</dt>
+                        <dd>@(text.Length == 0 ? "—" : text)</dd>
+                    </div>
+                }
+            </dl>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ModelMetadata Metadata { get; set; } = default!;
+
+    [Parameter, EditorRequired] public object Item { get; set; } = default!;
+}
