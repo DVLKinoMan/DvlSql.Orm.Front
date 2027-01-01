@@ -45,6 +45,8 @@
                                     TItem="TItem"
                                     IsLoading="@_loading"
                                     AllowSorting="true"
+                                    Sort="@SortAsync"
+                                    LoadData="@KeepServerOrder"
                                     Responsive="true"
                                     Style="width: 100%">
                         <Columns>
@@ -55,7 +57,8 @@
                                                       Property="@col.PropertyPath"
                                                       TextAlign="TextAlign.Center"
                                                       WhiteSpace="WhiteSpace.Wrap"
-                                                      Sortable="@(!col.IsInCollection)">
+                                                      Sortable="@(!col.IsInCollection)"
+                                                      SortOrder="@(col == _sortColumn ? _sortOrder : null)">
                                     <Template Context="row">
                                         @FormatValue(row, col)
                                     </Template>
@@ -120,6 +123,8 @@
     private int _pageIndex;
     private int _pageSize = 20;
     private bool _hasNextPage;
+    private SelectMetadata? _sortColumn;
+    private SortOrder? _sortOrder;
 
     protected override Task OnInitializedAsync()
     {
@@ -132,6 +137,22 @@
     {
         _filter = filter;
         return ReloadAsync();
+    }
+
+    // Rows come sorted from the API. With LoadData set the grid shows them as they are instead of sorting them again
+    private static void KeepServerOrder(LoadDataArgs _)
+    {
+    }
+
+    // Clicks on a header go through ascending, descending and not sorted
+    private Task SortAsync(DataGridColumnSortEventArgs<TItem> args)
+    {
+        _sortOrder = args.SortOrder;
+        _sortColumn = args.SortOrder == null
+            ? null
+            : _modelMetadata.Selects.First(s => s.PropertyPath == args.Column?.Property);
+
+        return LoadPageAsync(0);
     }
 
     private Task SetPageSizeAsync(int pageSize)
@@ -192,8 +213,19 @@
             Filter = _filter ?? GetMatchAllFilter(),
             PageIndex = pageIndex,
             PageSize = pageSize,
+            OrderBy = GetOrderBy(),
             Includes = includes
         });
+
+    // Without a sorted column the API orders by the primary key
+    private List<DvlOrderBy> GetOrderBy() =>
+        _sortColumn == null
+            ? []
+            :
+            [
+                new DvlOrderBy(_sortColumn.QueryPath,
+                    _sortOrder == SortOrder.Descending ? DvlOrderDirection.Desc : DvlOrderDirection.Asc)
+            ];
 
     // The API requires a filter and fails on an empty one, so "no filter" is a condition true for every Id
     private static IDvlFilter GetMatchAllFilter()

@@ -7,7 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Dvali.Orm" Version="1.0.0" />
+        <PackageReference Include="Dvali.Orm" Version="1.2.0" />
         <PackageReference Include="DvlSql" Version="4.3.12" />
         <PackageReference Include="DvlSql.Extensions" Version="4.3.12" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.23"/>

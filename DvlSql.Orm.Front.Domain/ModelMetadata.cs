@@ -55,6 +55,12 @@ public class SelectMetadata(
     public string PropertyPath => string.Join('.', Parents.Append(Property).Select(p => p.Name));
 
     /// <summary>
+    /// Path in the format used by the API, the same as in filters and includes, for example "Country/Name"
+    /// </summary>
+    public string QueryPath =>
+        string.Join('/', Parents.Append(Property).Select(p => PropertyHelpers.GetPropertyName(p) ?? p.Name));
+
+    /// <summary>
     /// True when the path goes through a collection, so one row can have several values
     /// </summary>
     public bool IsInCollection => Parents.Any(p => p.PropertyType.IsIEnumerable());
