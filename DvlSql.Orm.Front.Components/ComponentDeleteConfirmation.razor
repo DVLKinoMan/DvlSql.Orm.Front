@@ -1,0 +1,13 @@
+@inject DialogService _dialogService
+
+<p class="text">@Text</p>
+<p>This can't be undone.</p>
+<div class="buttons">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => _dialogService.Close(false))"/>
+    <RadzenButton Text="Delete" Icon="delete" ButtonStyle="ButtonStyle.Danger"
+                  Click="@(() => _dialogService.Close(true))"/>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+}

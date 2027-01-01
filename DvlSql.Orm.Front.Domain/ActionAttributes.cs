@@ -84,3 +84,12 @@ public class AddableAttribute(bool value = true) : DvlActionAttribute(value)
     /// <summary>Fill in the new row directly in the grid</summary>
     public bool Inline { get; set; }
 }
+
+/// <summary>
+/// Rows can be deleted, each one after a confirmation. Included models are not deleted with the row
+/// </summary>
+[AttributeUsage(AttributeTargets.Class)]
+public class DeletableAttribute(bool value = true) : Attribute
+{
+    public bool Value { get; } = value;
+}

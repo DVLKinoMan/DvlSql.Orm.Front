@@ -3,6 +3,7 @@ namespace DvlSql.Orm.Front.Web.Models.Persons;
 [Viewable(Dialog = true, Page = true)]
 [Editable(Inline = true, Dialog = true, Page = true)]
 [Addable(Inline = true, Dialog = true, Page = true)]
+[Deletable]
 public class PersonModel : DvlSqlEntityBase<int>
 {
     [Select]

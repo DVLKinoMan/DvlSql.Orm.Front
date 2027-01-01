@@ -24,9 +24,10 @@ public interface IDvlService<TModel, TId>
     [Put("/Update/Range")]
     Task UpdateRangeAsync(DvlRangeCommand<TModel> command);
 
+    // Refit sends the command in the body by itself only for POST, PUT and PATCH
     [Delete("/Remove")]
-    Task DeleteAsync(DvlCommand<TModel> command);
+    Task DeleteAsync([Body] DvlCommand<TModel> command);
 
     [Delete("/Remove/Range")]
-    Task DeleteRangeAsync(DvlRangeCommand<TModel> command);
+    Task DeleteRangeAsync([Body] DvlRangeCommand<TModel> command);
 }

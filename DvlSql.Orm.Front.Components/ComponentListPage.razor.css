@@ -355,6 +355,11 @@ h1 {
     background: var(--rz-danger-darker);
 }
 
+.round.delete:hover:enabled {
+    color: var(--rz-danger-darker);
+    background: var(--rz-danger-lighter);
+}
+
 .pill:disabled,
 .round:disabled {
     opacity: 0.5;

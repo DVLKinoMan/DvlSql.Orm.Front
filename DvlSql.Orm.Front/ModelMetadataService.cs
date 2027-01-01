@@ -164,6 +164,7 @@ internal class ModelMetadataService : IModelMetadataService
             ? null
             : new ActionMetadata([new EditableAttribute { Inline = true, Dialog = true }], Sort(defaultEditFields));
         metadata.Adding = GetAction<AddableAttribute>(entityType, addFields);
+        metadata.IsDeletable = entityType.GetCustomAttribute<DeletableAttribute>() is { Value: true };
 
         return metadata;
     }

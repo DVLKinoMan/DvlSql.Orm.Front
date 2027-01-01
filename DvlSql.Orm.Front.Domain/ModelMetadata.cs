@@ -60,6 +60,11 @@ public class ModelMetadata
     /// </summary>
     public ActionMetadata? Adding { get; set; }
 
+    /// <summary>
+    /// Rows can be deleted
+    /// </summary>
+    public bool IsDeletable { get; set; }
+
     private const string ModelSuffix = "Model";
 
     private static string ToPlural(string name) =>

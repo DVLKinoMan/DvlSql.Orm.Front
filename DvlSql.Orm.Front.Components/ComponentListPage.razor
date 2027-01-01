@@ -119,7 +119,7 @@
                         @if (HasActions)
                         {
                             <RadzenDataGridColumn TItem="TItem" Title="Actions" Sortable="false"
-                                                  Width="7rem" TextAlign="TextAlign.Center"
+                                                  Width="@(CanDelete ? "9.5rem" : "7rem")" TextAlign="TextAlign.Center"
                                                   Frozen="true" FrozenPosition="FrozenColumnPosition.Right">
                                 <Template Context="row">
                                     @Actions(row)
@@ -187,7 +187,14 @@
     /// </summary>
     [Parameter] public bool? Editable { get; set; }
 
+    /// <summary>
+    /// Overrides [Deletable] of the model: true shows the delete button, false hides it. Without a value the model decides
+    /// </summary>
+    [Parameter] public bool? Deletable { get; set; }
+
     private ModelMetadata _modelMetadata = default!;
+
+    private bool CanDelete => Deletable ?? _modelMetadata.IsDeletable;
 
     private ActionMetadata? Editing => Editable switch
     {
@@ -224,7 +231,8 @@
 
     private bool HasActions => _modelMetadata.Viewing?.RowButton == true
                                || Editing is { RowButton: true } or { Inline: true }
-                               || _modelMetadata.Adding?.Inline == true;
+                               || _modelMetadata.Adding?.Inline == true
+                               || CanDelete;
 
     protected override Task OnInitializedAsync()
     {
@@ -398,6 +406,35 @@
         // Saved values can change included models and the order of rows
         if (result.AnySaved)
             await LoadPageAsync(_pageIndex);
+    }
+
+    private async Task DeleteAsync(TItem row)
+    {
+        if (!await _dialogService.ConfirmDeleteAsync($"Delete {_modelMetadata.SingularName} #{row.Id}?", EntityTypes.GetText(row)))
+            return;
+
+        _saveError = null;
+        _saving = true;
+        try
+        {
+            // Only the columns of the row: the API validates included models too, and they can be loaded partly
+            await Service.DeleteAsync(new DvlCommand<TItem> { Entity = (TItem)new EntityDraft(row, []).ToEntity() });
+        }
+        catch (Exception ex)
+        {
+            _saveError = $"{_modelMetadata.SingularName} #{row.Id} is not deleted: {ErrorText.Get(ex)}";
+            return;
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        _drafts.Remove(row.Id!);
+        _notificationService.Notify(NotificationSeverity.Success, $"{_modelMetadata.SingularName} deleted");
+
+        // After the only row of the last page there is nothing left on it
+        await LoadPageAsync(_data.Count == 1 && _pageIndex > 0 ? _pageIndex - 1 : _pageIndex);
     }
 
     private void NotifySaved(int count) =>
@@ -587,6 +624,11 @@
                 @if (Editing is { RowButton: true } editing)
                 {
                     <span @key="@("edit")">@OpenButton("Edit", "edit_square", editing.OpensPage() ? GetEditUrl(row) : null, () => OpenEditorAsync(row))</span>
+                }
+                @if (CanDelete)
+                {
+                    <button type="button" class="round delete" title="Delete" aria-label="Delete" @key="@("delete")"
+                            disabled="@IsBusy" @onclick="@(() => DeleteAsync(row))"><RadzenIcon Icon="delete"/></button>
                 }
             }
         </div>;
