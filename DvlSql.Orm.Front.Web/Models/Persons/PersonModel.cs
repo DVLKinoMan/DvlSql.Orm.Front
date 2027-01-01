@@ -6,6 +6,9 @@ namespace DvlSql.Orm.Front.Web.Models.Persons;
 [Deletable]
 public class PersonModel : DvlSqlEntityBase<int>
 {
+    [Image]
+    [Select(DisplayName = "Photo")]
+    public string? ImageUrl { get; set; }
     [Select]
     [Filter(DvlFilterType.PatternString)]
     [Viewable(CellTrigger = DvlCellTrigger.Link)]

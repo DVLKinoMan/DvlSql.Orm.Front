@@ -1,0 +1,7 @@
+.thumb {
+    display: inline-block;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.4rem;
+    vertical-align: middle;
+}

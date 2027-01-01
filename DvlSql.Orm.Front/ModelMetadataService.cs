@@ -81,17 +81,23 @@ internal class ModelMetadataService : IModelMetadataService
             var field = new SelectMetadata(property,
                 selectAttribute?.DisplayName ?? viewable?.DisplayName ?? editable?.DisplayName ?? addable?.DisplayName,
                 parents);
+            bool isImage = field.IsImage;
+            if (isImage && property.PropertyType != typeof(string) && property.PropertyType != typeof(byte[]))
+                throw new InvalidOperationException(
+                    $"[Image] of {entityType.Name}.{property.Name} works only with string and byte[]");
+            if (isImage)
+                metadata.Image ??= field;
             bool isSelected = selectAttribute is { Value: true };
             if (isSelected)
                 selects.Add((field, selectAttribute!.Order));
 
             // Process Viewable, Editable and Addable attributes
-            bool isColumn = property.CanWrite && property.IsPrimitive() && !property.IsIgnored();
+            bool isColumn = property.CanWrite && (property.IsPrimitive() || isImage) && !property.IsIgnored();
             bool isPrimaryKey = property.IsDefined(typeof(PrimaryKeyAttribute));
             // The key is in the title of the details, so it is a separate field only when asked
             if (viewable == null
                     ? isSelected || (allViewable && isColumn && !isPrimaryKey)
-                    : viewable.Value && property.IsPrimitive())
+                    : viewable.Value && (property.IsPrimitive() || isImage))
                 viewFields.Add((field, GetOrder(viewable)));
 
             // Generated keys are set by the database

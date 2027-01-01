@@ -1,0 +1,11 @@
+.error {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--rz-danger-darker);
+}
+
+.buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+}

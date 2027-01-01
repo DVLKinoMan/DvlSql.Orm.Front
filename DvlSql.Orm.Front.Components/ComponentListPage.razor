@@ -20,6 +20,14 @@
         <header>
             <h1>@(Title ?? _modelMetadata.DisplayName)</h1>
             <div class="header-buttons">
+                <div class="modes" role="group" aria-label="View">
+                    @ModeButton(DvlListMode.Grid, "Grid", "table_rows")
+                    @ModeButton(DvlListMode.List, "List", "view_list")
+                    @if (_modelMetadata.Image != null)
+                    {
+                        @ModeButton(DvlListMode.Gallery, "Gallery", "photo_library")
+                    }
+                </div>
                 <button type="button" class="round" title="Refresh" aria-label="Refresh" disabled="@IsBusy"
                         @onclick="@(() => LoadPageAsync(_pageIndex))">
                     <RadzenIcon Icon="refresh"/>
@@ -57,6 +65,10 @@
                         }
                     </span>
                     <span class="changes-buttons">
+                        <button type="button" class="pill secondary" aria-expanded="@(_showChanges ? "true" : "false")"
+                                @onclick="@(() => _showChanges = !_showChanges)">
+                            <RadzenIcon Icon="@(_showChanges ? "expand_less" : "difference")"/> @(_showChanges ? "Hide changes" : "Show changes")
+                        </button>
                         <button type="button" class="pill save" disabled="@IsBusy"
                                 @onclick="@(() => SaveAsync(UnsavedDrafts.ToList()))">
                             <RadzenIcon Icon="done_all"/> Save all
@@ -68,9 +80,21 @@
                 }
                 else
                 {
-                    <span class="changes-text"><RadzenIcon Icon="edit"/> Click a cell to edit it</span>
+                    <span class="changes-text"><RadzenIcon Icon="@(CurrentMode == DvlListMode.Gallery ? "touch_app" : "edit")"/> @(CurrentMode switch
+                    {
+                        DvlListMode.Gallery => "Point at a photo to see its details",
+                        DvlListMode.List => "Click a value to edit it",
+                        _ => "Click a cell to edit it"
+                    })</span>
                 }
             </div>
+            @if (_showChanges && UnsavedDrafts.Any())
+            {
+                <div class="changes-list">
+                    <ComponentChanges Drafts="@UnsavedDrafts.ToList()" Name="@_modelMetadata.SingularName"
+                                      Disabled="@IsBusy" Changed="@StateHasChanged"/>
+                </div>
+            }
         }
 
         @if (_saveError != null)
@@ -89,7 +113,40 @@
             </div>
         }
 
-        @if (_rows.Count > 0)
+        @if (_rows.Count > 0 && CurrentMode != DvlListMode.Grid)
+        {
+            <div class="items-area @(IsBusy ? "busy" : null)" aria-busy="@(IsBusy ? "true" : "false")">
+                @if (CurrentMode == DvlListMode.List)
+                {
+                    <div class="items">
+                        @foreach (var row in _rows)
+                        {
+                            @ListItem(row)
+                        }
+                    </div>
+                }
+                else
+                {
+                    <!-- New rows have nothing to show in the gallery yet, they are filled in above it -->
+                    @if (_newRows.Count > 0)
+                    {
+                        <div class="items">
+                            @foreach (var draft in _newRows)
+                            {
+                                @ListItem((TItem)draft.Current)
+                            }
+                        </div>
+                    }
+                    <div class="gallery">
+                        @foreach (var row in _data)
+                        {
+                            @GalleryItem(row)
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else if (_rows.Count > 0)
         {
             <div class="grid">
                 <RadzenDataGrid Data="@_rows"
@@ -109,7 +166,7 @@
                                                   Property="@col.PropertyPath"
                                                   TextAlign="TextAlign.Center"
                                                   WhiteSpace="WhiteSpace.Wrap"
-                                                  Sortable="@(!col.IsInCollection)"
+                                                  Sortable="@(col is { IsInCollection: false, IsImage: false })"
                                                   SortOrder="@(col == _sortColumn ? _sortOrder : null)">
                                 <Template Context="row">
                                     @Cell(row, col)
@@ -192,7 +249,25 @@
     /// </summary>
     [Parameter] public bool? Deletable { get; set; }
 
+    /// <summary>
+    /// How the rows are shown at first, the buttons above them change it
+    /// </summary>
+    [Parameter] public DvlListMode Mode { get; set; }
+
+    /// <summary>
+    /// Own design for the right side of an item in the list mode, instead of the title with all the values.
+    /// It gets the row with the changes which are not saved yet
+    /// </summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
     private ModelMetadata _modelMetadata = default!;
+
+    private DvlListMode _mode;
+    private DvlListMode? _modeParameter;
+    private bool _showChanges;
+
+    private DvlListMode CurrentMode =>
+        _mode == DvlListMode.Gallery && _modelMetadata.Image == null ? DvlListMode.Grid : _mode;
 
     private bool CanDelete => Deletable ?? _modelMetadata.IsDeletable;
 
@@ -236,6 +311,8 @@
 
     protected override Task OnInitializedAsync()
     {
+        // Set before the first load, OnParametersSet runs only after it
+        _modeParameter = _mode = Mode;
         _modelMetadata = _modelMetadataService.GetMetadata<TItem>()
                          ?? throw new InvalidOperationException($"Metadata for model {typeof(TItem).Name} was not filled");
         return LoadPageAsync(0);
@@ -243,6 +320,11 @@
 
     protected override void OnParametersSet()
     {
+        // The parameter wins only when it changes, otherwise it would undo what the user chose
+        if (_modeParameter != Mode)
+            _mode = Mode;
+        _modeParameter = Mode;
+
         // Editing was turned off, so its changes must not be saved anymore
         if (Editing != null || _drafts.Count == 0)
             return;
@@ -526,16 +608,31 @@
                 string text = draft?.Format(col) ?? ValueText.Format(row, col);
                 var link = draft?.IsNew == true ? null : CellLink(row, col, text);
             }
-            @if (draft is { IsNew: true })
+            @if (col.IsImage)
+            {
+                @if (CanChangeInline(row, col, draft))
+                {
+                    <ComponentInlineCell Row="@row" Field="@col" Draft="@draft" GetDraft="@(() => draft ?? GetOrStartDraft(row))"
+                                         Text="@text" Disabled="@_saving" Changed="@StateHasChanged"/>
+                }
+                else if (text.Length > 0)
+                {
+                    <span class="image"><ComponentImage Value="@col.GetValues(draft?.Current ?? row).FirstOrDefault()" Alt="@col.DisplayName"/></span>
+                }
+                else if (CurrentMode == DvlListMode.Grid)
+                {
+                    <span class="empty">—</span>
+                }
+            }
+            else if (draft is { IsNew: true })
             {
                 @if (_modelMetadata.Adding!.Fields.Contains(col))
                 {
                     <ComponentFieldEditor Draft="@draft" Field="@col" Disabled="@_saving" Changed="@StateHasChanged"
-                                          AutoFocus="@(col == _modelMetadata.Selects.First(_modelMetadata.Adding.Fields.Contains))"/>
+                                          AutoFocus="@(col == _modelMetadata.Selects.First(s => !s.IsImage && _modelMetadata.Adding.Fields.Contains(s)))"/>
                 }
             }
-            else if (Editing is { Inline: true } editing && editing.Fields.Contains(col)
-                     && col.GetOwner(draft?.Current ?? row) != null)
+            else if (CanChangeInline(row, col, draft))
             {
                 <ComponentInlineCell Row="@row" Field="@col" Draft="@draft" GetDraft="@(() => GetOrStartDraft(row))"
                                      Text="@text" Link="@link" Disabled="@_saving" Changed="@StateHasChanged"/>
@@ -564,6 +661,128 @@
                 }
             }
         </text>;
+
+    private bool CanChangeInline(TItem row, SelectMetadata col, EntityDraft? draft) =>
+        draft is { IsNew: true }
+            ? _modelMetadata.Adding!.Fields.Contains(col)
+            : Editing is { Inline: true } editing && editing.Fields.Contains(col)
+                                                  && col.GetOwner(draft?.Current ?? row) != null;
+
+    private RenderFragment ModeButton(DvlListMode mode, string title, string icon) =>
+        @<button type="button" title="@title" aria-label="@title" aria-pressed="@(CurrentMode == mode ? "true" : "false")"
+                 @onclick="@(() => _mode = mode)"><RadzenIcon Icon="@icon"/></button>;
+
+    // The first text is the title of an item, the picture has its own place
+    private SelectMetadata? TitleColumn => _modelMetadata.Selects.Find(s => !s.IsImage);
+
+    private IEnumerable<SelectMetadata> DetailColumns =>
+        _modelMetadata.Selects.Where(s => s != TitleColumn && s != _modelMetadata.Image);
+
+    private bool IsUnsaved(TItem row) => FindDraft(row) is { } draft && (draft.IsNew || draft.HasChanges);
+
+    // New rows don't have an Id yet
+    private object GetKey(TItem row) => FindDraft(row) is { IsNew: true } draft ? draft : row.Id!;
+
+    private string GetCellText(TItem row, SelectMetadata col) => FindDraft(row)?.Format(col) ?? ValueText.Format(row, col);
+
+    private RenderFragment ListItem(TItem row) =>
+        @<article class="item @(IsUnsaved(row) ? "unsaved" : null)" @key="@GetKey(row)">
+            @{
+                var draft = FindDraft(row);
+            }
+            @if (_modelMetadata.Image is { } image)
+            {
+                <div class="item-image">
+                    @if (CanChangeInline(row, image, draft))
+                    {
+                        @Cell(row, image)
+                    }
+                    else
+                    {
+                        <span class="image"><ComponentImage Value="@image.GetValues(draft?.Current ?? row).FirstOrDefault()" Alt=""/></span>
+                    }
+                </div>
+            }
+            <div class="item-body">
+                @if (ItemTemplate != null && draft is not { IsNew: true })
+                {
+                    @ItemTemplate((TItem)(draft?.Current ?? row))
+                }
+                else
+                {
+                    @if (TitleColumn is { } title)
+                    {
+                        <div class="item-title">
+                            @if (draft is { IsNew: true })
+                            {
+                                <span class="item-label">@title.DisplayName</span>
+                            }
+                            @Cell(row, title)
+                        </div>
+                    }
+                    <dl>
+                        @foreach (var col in DetailColumns)
+                        {
+                            // Empty values only take space, unless they can be filled in right here
+                            if (GetCellText(row, col).Length == 0 && !CanChangeInline(row, col, draft))
+                                continue;
+
+                            <div @key="@col">
+                                <dt>@col.DisplayName</dt>
+                                <dd>@Cell(row, col)</dd>
+                            </div>
+                        }
+                    </dl>
+                }
+            </div>
+            @if (HasActions)
+            {
+                @Actions(row)
+            }
+        </article>;
+
+    // It can have the focus, so the details open with the keyboard and with a tap too
+    private RenderFragment GalleryItem(TItem row) =>
+        @<article class="photo @(IsUnsaved(row) ? "unsaved" : null)" tabindex="0" @key="@GetKey(row)"
+                  aria-label="@(TitleColumn is { } name ? GetCellText(row, name) : $"{row.Id}")">
+            @{
+                object? picture = _modelMetadata.Image!.GetValues(FindDraft(row)?.Current ?? row).FirstOrDefault();
+            }
+            <ComponentImage Value="@picture" Alt=""/>
+            @if (TitleColumn is { } caption && ImageSource.Get(picture) == null)
+            {
+                <div class="photo-caption" aria-hidden="true">@GetCellText(row, caption)</div>
+            }
+            <div class="photo-details">
+                @if (TitleColumn is { } title)
+                {
+                    string text = GetCellText(row, title);
+                    <div class="photo-title">
+                        @if (CellLink(row, title, text) is { } link)
+                        {
+                            @link
+                        }
+                        else
+                        {
+                            @text
+                        }
+                    </div>
+                }
+                <dl>
+                    @foreach (var col in DetailColumns.Where(c => !c.IsImage && GetCellText(row, c).Length > 0))
+                    {
+                        <div>
+                            <dt>@col.DisplayName</dt>
+                            <dd>@GetCellText(row, col)</dd>
+                        </div>
+                    }
+                </dl>
+                @if (HasActions)
+                {
+                    @Actions(row)
+                }
+            </div>
+        </article>;
 
     private RenderFragment? CellLink(TItem row, SelectMetadata col, string text)
     {

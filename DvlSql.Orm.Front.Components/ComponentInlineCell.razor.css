@@ -82,6 +82,15 @@
     opacity: 1;
 }
 
+/* The list makes it bigger than the grid */
+.image {
+    display: block;
+    width: var(--image-size, 3rem);
+    height: var(--image-size, 3rem);
+    margin: auto;
+    border-radius: 0.6rem;
+}
+
 /* There is no hover on touch screens */
 @media (hover: none) {
     .cell ::deep .pencil {

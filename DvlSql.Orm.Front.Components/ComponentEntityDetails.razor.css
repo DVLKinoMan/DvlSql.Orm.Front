@@ -35,3 +35,19 @@ dd {
     font-size: 1rem;
     overflow-wrap: anywhere;
 }
+
+
+.photo {
+    width: 11rem;
+    height: 11rem;
+    margin: 0 auto 1.25rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 16px rgba(16, 24, 40, 0.15);
+}
+
+.thumb {
+    display: block;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 0.5rem;
+}

@@ -53,15 +53,36 @@ label {
     color: var(--rz-danger-dark);
 }
 
-.field.changed label::after {
-    content: "changed";
+.field.wide {
+    grid-column: 1 / -1;
+}
+
+/* A dot next to the name, the value from before is under the input */
+.field.changed > label::after {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
     margin-left: 0.4rem;
-    padding: 0.05rem 0.45rem;
-    border-radius: 1rem;
-    font-size: 0.7rem;
+    border-radius: 50%;
+    background: var(--rz-warning);
+}
+
+.changes {
+    margin-top: 1.25rem;
+    padding: 0.6rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--rz-base-50);
+}
+
+.changes summary {
+    font-size: 0.875rem;
     font-weight: 600;
-    color: var(--rz-warning-darker);
-    background: var(--rz-warning-lighter);
+    cursor: pointer;
+}
+
+.changes[open] summary {
+    margin-bottom: 0.5rem;
 }
 
 .buttons {

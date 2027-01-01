@@ -1,0 +1,29 @@
+@inject DialogService _dialogService
+
+@* Changes an image from the grid. An input in the cell would close when the window to choose a file opens *@
+
+<ComponentImageEditor Draft="@Draft" Field="@Field" Changed="@OnChangedAsync"/>
+@if (Draft.GetError(Field) is { } error)
+{
+    <div class="error" role="alert">@error</div>
+}
+@if (!Draft.IsNew && Draft.IsChanged(Field))
+{
+    <ComponentPreviousValue Draft="@Draft" Field="@Field" Changed="@OnChangedAsync"/>
+}
+<div class="buttons">
+    <RadzenButton Text="Done" ButtonStyle="ButtonStyle.Primary" Click="@(() => _dialogService.Close())"/>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EntityDraft Draft { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    /// <summary>
+    /// The page under the dialog shows the change too
+    /// </summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private Task OnChangedAsync() => Changed.InvokeAsync();
+}

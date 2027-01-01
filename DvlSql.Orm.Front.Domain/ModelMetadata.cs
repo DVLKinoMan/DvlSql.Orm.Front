@@ -65,6 +65,11 @@ public class ModelMetadata
     /// </summary>
     public bool IsDeletable { get; set; }
 
+    /// <summary>
+    /// Picture of the row, from [Image]. Null when the model has none
+    /// </summary>
+    public SelectMetadata? Image { get; set; }
+
     private const string ModelSuffix = "Model";
 
     private static string ToPlural(string name) =>
@@ -97,6 +102,11 @@ public class SelectMetadata(
     /// False for int and string, true for int? and string?
     /// </summary>
     public bool IsNullable { get; } = CanBeNull(propInfo);
+
+    /// <summary>
+    /// The value is a picture, from [Image]
+    /// </summary>
+    public bool IsImage { get; } = propInfo.IsDefined(typeof(ImageAttribute));
 
     /// <summary>
     /// Model which a foreign key points to, from [ForeignKey(typeof(...))]. Null for other properties

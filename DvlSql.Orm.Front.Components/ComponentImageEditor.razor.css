@@ -1,0 +1,109 @@
+.image-editor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+}
+
+.preview {
+    flex: none;
+    width: 7rem;
+    height: 7rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: var(--rz-base-100);
+}
+
+.inputs {
+    flex: 1 1 11rem;
+    min-width: 0;
+    display: grid;
+    align-content: center;
+    gap: 0.6rem;
+}
+
+.address {
+    width: 100%;
+    min-width: 0;
+    height: 2.25rem;
+    padding: 0 0.65rem;
+    font: inherit;
+    color: inherit;
+    background: var(--rz-base-background-color, #fff);
+    border: 1px solid var(--rz-base-400);
+    border-radius: 0.5rem;
+}
+
+.address:focus {
+    outline: none;
+    border-color: var(--rz-primary);
+    box-shadow: 0 0 0 3px var(--rz-primary-lighter);
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.choose, .remove {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2.1rem;
+    margin: 0;
+    padding: 0 0.9rem 0 0.7rem;
+    border: 0;
+    border-radius: 2rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.choose {
+    color: var(--rz-primary);
+    background: var(--rz-primary-lighter);
+}
+
+.choose:hover {
+    color: #fff;
+    background: var(--rz-primary);
+}
+
+.remove {
+    color: var(--rz-danger-darker);
+    background: none;
+}
+
+.remove:hover:enabled {
+    background: var(--rz-danger-lighter);
+}
+
+.choose ::deep .rzi, .remove ::deep .rzi {
+    font-size: 1.1rem;
+}
+
+/* The label is the button, but the input must stay reachable with the keyboard */
+.choose ::deep input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.choose ::deep input::file-selector-button {
+    cursor: pointer;
+}
+
+.choose:focus-within, .remove:focus-visible {
+    outline: 3px solid var(--rz-primary-light);
+    outline-offset: 2px;
+}
+
+.note {
+    font-size: 0.8rem;
+    color: var(--rz-text-tertiary-color);
+}

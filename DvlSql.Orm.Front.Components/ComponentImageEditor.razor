@@ -1,0 +1,122 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+@* Chooses an image from the computer or by its address, and shows it at once *@
+
+<div class="image-editor">
+    <div class="preview"><ComponentImage Value="@Value" Alt="@Field.DisplayName" Contain="true"/></div>
+    <div class="inputs">
+        <input id="@Id" type="url" class="address" aria-label="@($"{Field.DisplayName}: address")" autocomplete="off"
+               placeholder="https://… address of an image" value="@Address" disabled="@Disabled"
+               @oninput="@ChangeAddressAsync" @onchange="@DownloadAsync"/>
+        <div class="buttons">
+            <label class="choose">
+                <RadzenIcon Icon="upload"/> From computer
+                <InputFile accept="image/*" disabled="@Disabled" OnChange="@ChooseFileAsync"
+                           aria-label="@($"{Field.DisplayName}: choose from computer")"/>
+            </label>
+            @if (Field.IsNullable && ImageSource.Get(Value) != null)
+            {
+                <button type="button" class="remove" disabled="@Disabled" @onclick="@(() => SetAsync(null))">
+                    <RadzenIcon Icon="delete"/> Remove
+                </button>
+            }
+        </div>
+        @if (_note != null)
+        {
+            <div class="note" role="status">@_note</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EntityDraft Draft { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    [Parameter] public string? Id { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback Changed { get; set; }
+
+    // Photos from a phone have several megabytes, a page with 20 of them would load for minutes
+    private const int MaxSide = 1000;
+    private const long MaxBytes = 10 * 1024 * 1024;
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(15);
+
+    private string? _note;
+
+    private object? Value => Field.GetOwner(Draft.Current) is { } owner ? Field.Property.GetValue(owner) : null;
+
+    private bool IsBytes => Field.ValueType == typeof(byte[]);
+
+    // An image from the computer has no address, its text is the whole file
+    private string Address => Draft.GetText(Field) is var text && ImageSource.IsData(text) ? string.Empty : text;
+
+    private Task ChangeAddressAsync(ChangeEventArgs args)
+    {
+        _note = null;
+        // For bytes the text is an error until the image is downloaded, so it can't be saved without the image
+        Draft.SetText(Field, args.Value?.ToString()?.Trim());
+        return Changed.InvokeAsync();
+    }
+
+    private async Task DownloadAsync(ChangeEventArgs args)
+    {
+        string address = args.Value?.ToString()?.Trim() ?? string.Empty;
+        if (!IsBytes || !ImageSource.IsWebAddress(address))
+            return;
+
+        _note = "Loading…";
+        try
+        {
+            using var client = new HttpClient { MaxResponseContentBufferSize = MaxBytes };
+            byte[] bytes = await client.GetByteArrayAsync(address);
+            // Something else could be chosen in the meantime
+            if (Address != address)
+                return;
+
+            if (ImageSource.GetContentType(bytes) == null)
+                _note = "There is no image at this address.";
+            else
+                await SetAsync(bytes);
+        }
+        catch (Exception)
+        {
+            _note = "This website doesn't let other pages load the image. Save it to the computer and choose the file.";
+        }
+    }
+
+    private async Task ChooseFileAsync(InputFileChangeEventArgs args)
+    {
+        if (!args.File.ContentType.StartsWith("image/", StringComparison.Ordinal))
+        {
+            _note = "This file is not an image.";
+            return;
+        }
+
+        _note = "Loading…";
+        try
+        {
+            // For a file it can't read the browser never answers, so don't wait forever
+            var file = await args.File.RequestImageFileAsync("image/webp", MaxSide, MaxSide).AsTask().WaitAsync(ReadTimeout);
+            using var content = new MemoryStream();
+            await using (var stream = file.OpenReadStream(MaxBytes))
+                await stream.CopyToAsync(content);
+
+            byte[] bytes = content.ToArray();
+            await SetAsync(IsBytes ? bytes : ImageSource.FromBytes(bytes));
+        }
+        catch (Exception)
+        {
+            _note = "The image can't be read, try another file.";
+        }
+    }
+
+    private Task SetAsync(object? value)
+    {
+        _note = null;
+        Draft.SetImage(Field, value);
+        return Changed.InvokeAsync();
+    }
+}

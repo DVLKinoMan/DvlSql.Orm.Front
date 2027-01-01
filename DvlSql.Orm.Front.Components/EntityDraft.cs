@@ -56,6 +56,11 @@ public class EntityDraft
     public bool HasChanges => _fields.Any(IsChanged);
 
     /// <summary>
+    /// Properties which are changed and not saved yet
+    /// </summary>
+    public IEnumerable<SelectMetadata> Changes => _fields.Where(IsChanged);
+
+    /// <summary>
     /// The row itself is changed, not only its included models
     /// </summary>
     public bool HasOwnChanges => _fields.Any(f => f.Parents.Count == 0 && IsChanged(f));
@@ -63,7 +68,7 @@ public class EntityDraft
     // Text which can't be converted to the type of the property is a change too: it must not disappear silently
     public bool IsChanged(SelectMetadata field) =>
         (_texts.TryGetValue(field, out string? text) && (!IsNew || text.Length > 0))
-        || !Equals(GetValue(GetBase(field), field), GetValue(Current, field));
+        || !IsSame(GetValue(GetBase(field), field), GetValue(Current, field));
 
     public string? GetError(SelectMetadata field) => _errors.GetValueOrDefault(field);
 
@@ -80,6 +85,11 @@ public class EntityDraft
         _texts.TryGetValue(field, out string? text) ? text
         : _chosen.TryGetValue(field, out var chosen) ? EntityTypes.GetText(chosen)
         : ValueText.Format(Current, field);
+
+    /// <summary>
+    /// The row as it was before the changes of this property
+    /// </summary>
+    public DvlSqlEntityBase GetSaved(SelectMetadata field) => GetBase(field);
 
     public string FormatOriginal(SelectMetadata field) => ValueText.Format(GetBase(field), field);
 
@@ -139,6 +149,14 @@ public class EntityDraft
         Validate(field);
     }
 
+    /// <param name="field">Property with [Image]</param>
+    /// <param name="value">Text or bytes, null to remove the image</param>
+    public void SetImage(SelectMetadata field, object? value)
+    {
+        SetValue(field, GetEditableOwner(field), value, null);
+        Validate(field);
+    }
+
     public void Revert(SelectMetadata field) => SetText(field, ValueText.ToInput(GetValue(GetBase(field), field)));
 
     public void Revert()
@@ -156,7 +174,7 @@ public class EntityDraft
     public void Rebase(DvlSqlEntityBase entity)
     {
         var changed = _fields
-            .Where(f => !Equals(GetValue(GetBase(f), f), GetValue(Current, f)))
+            .Where(f => !IsSame(GetValue(GetBase(f), f), GetValue(Current, f)))
             .OrderBy(f => f.Parents.Count)
             .Select(f => (Field: f, Value: GetValue(Current, f), OwnerId: EntityTypes.GetId(f.GetOwner(Current)),
                 Reference: GetReference(f)))
@@ -257,7 +275,7 @@ public class EntityDraft
         _texts.Remove(field);
         _errors.Remove(field);
         _chosen.Remove(field);
-        bool isSame = Equals(field.Property.GetValue(owner), value);
+        bool isSame = IsSame(field.Property.GetValue(owner), value);
         field.Property.SetValue(owner, value);
         if (field.Navigation == null || (isSame && reference == null))
             return;
@@ -291,6 +309,8 @@ public class EntityDraft
         object? value = field.Property.GetValue(owner);
         string? error = value is null or "" && !field.IsNullable
             ? "Required"
+            : field.IsImage && value is string address && ImageSource.Get(address) == null
+                ? "Not an address of an image"
             : value is string text && field.Property.GetCustomAttribute<SizeAttribute>() is { Size: > 0 } size
                                    && text.Length > size.Size
                 ? $"At most {size.Size} characters"
@@ -312,9 +332,12 @@ public class EntityDraft
         IEnumerable<SelectMetadata> editable)
     {
         var editableNames = editable.Select(f => f.Property.Name).ToHashSet();
-        var columns = current.GetType().PrimitiveProperties(selectIgnored: true).ToList();
+        var columns = current.GetType().PrimitiveProperties(selectIgnored: true)
+            .Concat(current.GetType().GetProperties()
+                .Where(p => p.PropertyType == typeof(byte[]) && p.SetMethod is { IsPublic: true }))
+            .ToList();
         var forbidden = columns
-            .Where(c => !editableNames.Contains(c.Name) && !Equals(c.GetValue(saved), c.GetValue(current)))
+            .Where(c => !editableNames.Contains(c.Name) && !IsSame(c.GetValue(saved), c.GetValue(current)))
             .Select(c => c.Name)
             .ToList();
         if (forbidden.Count > 0)
@@ -327,6 +350,9 @@ public class EntityDraft
 
         return entity;
     }
+
+    private static bool IsSame(object? first, object? second) =>
+        first is byte[] a && second is byte[] b ? a.AsSpan().SequenceEqual(b) : Equals(first, second);
 
     private static bool IsDefault(object? value, Type type) => Equals(value, Activator.CreateInstance(type));
 

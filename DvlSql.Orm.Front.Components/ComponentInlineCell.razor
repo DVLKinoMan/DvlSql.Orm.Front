@@ -1,3 +1,5 @@
+@inject DialogService _dialogService
+
 @* Cell of an editable column: shows the value, and the input after a click *@
 
 @{
@@ -31,8 +33,12 @@ else
         <button type="button" class="value @(Link != null ? "behind" : null)" disabled="@Disabled" @ref="_button"
                 title="@GetTitle(isChanged)"
                 aria-label="@($"Edit {Field.DisplayName}: {Text}")"
-                @onclick="@(() => _isOpen = true)">
-            @if (Link == null)
+                @onclick="@OpenAsync">
+            @if (Field.IsImage)
+            {
+                <span class="image"><ComponentImage Value="@Field.GetValues(Draft?.Current ?? Row).FirstOrDefault()" Alt="@Field.DisplayName"/></span>
+            }
+            else if (Link == null)
             {
                 <span class="@(Text.Length == 0 ? "empty" : null)">@(Text.Length == 0 ? "—" : Text)</span>
             }
@@ -43,6 +49,10 @@ else
     {
         <div class="error" role="alert">@error</div>
     }
+}
+@if (isChanged && !draft!.IsNew && (!_isOpen || Disabled))
+{
+    <ComponentPreviousValue Draft="@draft" Field="@Field" Disabled="@Disabled" Changed="@Changed"/>
 }
 
 @code {
@@ -95,6 +105,23 @@ else
         // Keep the place for the keyboard
         _focusButton = false;
         await _button.FocusAsync();
+    }
+
+    private async Task OpenAsync()
+    {
+        if (!Field.IsImage)
+        {
+            _isOpen = true;
+            return;
+        }
+
+        await _dialogService.OpenAsync<ComponentImageDialog>(Field.DisplayName, new Dictionary<string, object>
+        {
+            [nameof(ComponentImageDialog.Draft)] = GetDraft(),
+            [nameof(ComponentImageDialog.Field)] = Field,
+            [nameof(ComponentImageDialog.Changed)] = Changed
+        }, new DialogOptions { Width = "min(30rem, 94vw)" });
+        await Changed.InvokeAsync();
     }
 
     private Task OnKeyDownAsync(KeyboardEventArgs args)

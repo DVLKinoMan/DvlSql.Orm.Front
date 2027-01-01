@@ -8,6 +8,10 @@
         <ComponentReferencePicker Draft="@Draft" Field="@Field" Id="@Id" AutoOpen="@AutoOpen" Disabled="@Disabled"
                                   Changed="@Changed" Closed="@Closed"/>
     }
+    else if (Field.IsImage)
+    {
+        <ComponentImageEditor Draft="@Draft" Field="@Field" Id="@Id" Disabled="@Disabled" Changed="@Changed"/>
+    }
     else if (Field.ValueType == typeof(bool) && !Field.IsNullable)
     {
         <input id="@Id" type="checkbox" role="switch" class="switch" aria-label="@Field.DisplayName" @ref="_input"
@@ -75,7 +79,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && AutoFocus && !_isReference)
+        if (firstRender && AutoFocus && !_isReference && !Field.IsImage)
             await _input.FocusAsync();
     }
 

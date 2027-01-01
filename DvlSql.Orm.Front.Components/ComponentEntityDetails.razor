@@ -1,7 +1,12 @@
 @* All viewable properties of one row, included models are in their own sections *@
 
+@if (Image != null)
+{
+    <div class="photo"><ComponentImage Value="@Image" Alt="@EntityTypes.GetText(Item)"/></div>
+}
+
 <div class="details">
-    @foreach (var section in Metadata.Viewing!.Fields.GroupBy(f => string.Join(" / ", f.Parents.Select(p => p.Name))))
+    @foreach (var section in Metadata.Viewing!.Fields.Where(f => f != Metadata.Image).GroupBy(f => string.Join(" / ", f.Parents.Select(p => p.Name))))
     {
         <section>
             @if (section.Key.Length > 0)
@@ -11,11 +16,15 @@
             <dl>
                 @foreach (var field in section)
                 {
-                    string text = ValueText.Format(field.GetValues(Item));
+                    string text = field.IsImage ? ValueText.Format(Item, field) : ValueText.Format(field.GetValues(Item));
                     <div>
                         <dt>@field.DisplayName</dt>
                         <dd>
-                            @if (field.ReferenceType != null && !field.IsInCollection)
+                            @if (field.IsImage && text.Length > 0)
+                            {
+                                <span class="thumb"><ComponentImage Value="@field.GetValues(Item).First()" Alt="@field.DisplayName"/></span>
+                            }
+                            else if (field.ReferenceType != null && !field.IsInCollection)
                             {
                                 <ComponentReferenceText Item="@Item" Field="@field"/>
                             }
@@ -35,4 +44,10 @@
     [Parameter, EditorRequired] public ModelMetadata Metadata { get; set; } = default!;
 
     [Parameter, EditorRequired] public DvlSqlEntityBase Item { get; set; } = default!;
+
+    private object? Image =>
+        Metadata.Image is { } image && Metadata.Viewing!.Fields.Contains(image)
+        && image.GetValues(Item).FirstOrDefault() is { } value && ImageSource.Get(value) != null
+            ? value
+            : null;
 }

@@ -1,0 +1,40 @@
+@* Picture from an address or from bytes, fills its container. Shows an icon when there is none or it doesn't load *@
+
+@if (_source != null && _source != _failedSource)
+{
+    <!-- Other websites don't have to know where their picture is shown -->
+    <img class="@(Contain ? "contain" : null)" src="@_source" alt="@Alt" loading="lazy" referrerpolicy="no-referrer"
+         @onerror="@(() => _failedSource = _source)"/>
+}
+else
+{
+    <span class="placeholder" title="@(_source == null ? null : "The image can't be loaded")">
+        <RadzenIcon Icon="@(_source == null ? "image" : "broken_image")"/>
+    </span>
+}
+
+@code {
+    [Parameter] public object? Value { get; set; }
+
+    [Parameter] public string Alt { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Shows the whole picture instead of cutting its edges to fill the container
+    /// </summary>
+    [Parameter] public bool Contain { get; set; }
+
+    private object? _value;
+    private string? _source;
+    private string? _failedSource;
+
+    protected override void OnParametersSet()
+    {
+        // Bytes are converted only once
+        if (ReferenceEquals(_value, Value))
+            return;
+
+        _value = Value;
+        _source = ImageSource.Get(Value);
+        _failedSource = null;
+    }
+}

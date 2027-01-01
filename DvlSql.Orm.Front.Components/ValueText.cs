@@ -25,6 +25,9 @@ internal static class ValueText
             && field.Navigation.GetValue(owner) is { } reference
             && Equals(EntityTypes.GetId(reference), field.Property.GetValue(owner)))
             return EntityTypes.GetText(reference);
+        // For places which can show only text, the value itself can be a very long data URL
+        if (field.IsImage)
+            return field.GetValues(root).Any(v => ImageSource.Get(v) != null) ? "Image" : string.Empty;
 
         return Format(field.GetValues(root));
     }
@@ -45,7 +48,7 @@ internal static class ValueText
     public static string ToInput(object? value) =>
         value switch
         {
-            null => string.Empty,
+            null or byte[] => string.Empty,
             // The format of the browser date input doesn't depend on the language
             DateTime d => d.ToString(d.Second == 0 ? InputDateFormat : $"{InputDateFormat}:ss",
                 CultureInfo.InvariantCulture),
@@ -92,6 +95,7 @@ internal static class ValueText
         : IsNumber(type) ? "number"
         : type == typeof(DateTime) ? "date"
         : type == typeof(Guid) ? "GUID"
+        : type == typeof(byte[]) ? "image"
         : "value";
 
     public static bool IsNumber(Type type) =>

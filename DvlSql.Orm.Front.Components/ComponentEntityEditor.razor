@@ -30,7 +30,7 @@
                 @foreach (var field in section)
                 {
                     string id = $"{_idPrefix}-{field.PropertyPath}";
-                    <div class="field @(!_draft.IsNew && _draft.IsChanged(field) ? "changed" : null)">
+                    <div class="field @(field.IsImage ? "wide" : null) @(!_draft.IsNew && _draft.IsChanged(field) ? "changed" : null)">
                         <label for="@id">
                             @field.DisplayName
                             @if (!field.IsNullable && field.ValueType != typeof(bool))
@@ -39,11 +39,23 @@
                             }
                         </label>
                         <ComponentFieldEditor Id="@id" Draft="@_draft" Field="@field" Disabled="@_saving"
-                                              AutoFocus="@(field == Fields[0])" Changed="@StateHasChanged"/>
+                                              AutoFocus="@(field == Fields.FirstOrDefault(f => !f.IsImage))" Changed="@StateHasChanged"/>
+                        @if (!_draft.IsNew && _draft.IsChanged(field))
+                        {
+                            <ComponentPreviousValue Draft="@_draft" Field="@field" Disabled="@_saving" Changed="@StateHasChanged"/>
+                        }
                     </div>
                 }
             </div>
         </fieldset>
+    }
+
+    @if (!_draft.IsNew && _draft.Changes.Count() is > 0 and var count)
+    {
+        <details class="changes">
+            <summary>@count @(count == 1 ? "change" : "changes") not saved</summary>
+            <ComponentChanges Drafts="@([_draft])" Disabled="@_saving" Changed="@StateHasChanged"/>
+        </details>
     }
 
     <div class="buttons">

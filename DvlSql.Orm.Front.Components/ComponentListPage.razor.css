@@ -176,6 +176,284 @@ h1 {
     }
 }
 
+.image {
+    display: block;
+    width: var(--image-size, 3rem);
+    height: var(--image-size, 3rem);
+    margin: auto;
+    border-radius: 0.6rem;
+}
+
+/* Buttons to switch the view */
+.modes {
+    display: inline-flex;
+    padding: 0.2rem;
+    border-radius: 2rem;
+    background: var(--rz-base-200);
+}
+
+.modes button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 0;
+    border-radius: 2rem;
+    color: var(--rz-base-700);
+    background: none;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.modes button:hover {
+    color: var(--rz-primary);
+}
+
+.modes button[aria-pressed="true"] {
+    color: var(--rz-primary);
+    background: var(--rz-base-background-color, #fff);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.2);
+}
+
+.modes button:focus-visible {
+    outline: 3px solid var(--rz-primary-light);
+    outline-offset: 1px;
+}
+
+.modes ::deep .rzi {
+    font-size: 1.2rem;
+}
+
+.items-area {
+    border-top: 1px solid var(--rz-base-300);
+    transition: opacity 0.15s;
+}
+
+.items-area.busy {
+    opacity: 0.5;
+}
+
+/* List mode */
+.item {
+    --image-size: 5.5rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1.1rem;
+    padding: 0.7rem 1.25rem;
+    border-bottom: 1px solid var(--rz-base-200);
+    transition: background-color 0.12s;
+}
+
+.items:last-child .item:last-child {
+    border-bottom: 0;
+}
+
+.item:hover {
+    background: color-mix(in srgb, var(--rz-primary) 4%, var(--rz-base-background-color, #fff));
+}
+
+.item.unsaved {
+    background: color-mix(in srgb, var(--rz-warning) 7%, var(--rz-base-background-color, #fff));
+    box-shadow: inset 3px 0 0 var(--rz-warning);
+}
+
+/* Without a picture the text starts from the left */
+.item-body {
+    min-width: 0;
+}
+
+.item-body:first-child {
+    grid-column: 1 / 3;
+}
+
+.item-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.item dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1.4rem;
+    margin: 0;
+}
+
+.item-label {
+    display: block;
+}
+
+.item-label,
+.item dt {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--rz-text-tertiary-color);
+}
+
+.item dd {
+    max-width: 18rem;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.75rem;
+    overflow-wrap: anywhere;
+}
+
+/* Values which can be edited are centered in the grid, here they are in line with their names */
+.item-body ::deep .cell {
+    justify-content: flex-start;
+    min-height: 1.75rem;
+}
+
+.item-body ::deep .cell.changed,
+.item-body ::deep .cell.invalid {
+    width: fit-content;
+    min-width: 4rem;
+    padding-inline: 0.6rem 1.1rem;
+}
+
+.item-body ::deep .value {
+    min-height: 1.75rem;
+    padding: 0 1.1rem 0 0;
+    text-align: start;
+}
+
+.item-body ::deep .cell-link {
+    padding-left: 0;
+}
+
+/* Gallery mode */
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+    gap: 1rem;
+    padding: 1.25rem;
+}
+
+.photo {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: 0.9rem;
+    background: var(--rz-base-200);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.15);
+}
+
+.photo.unsaved {
+    outline: 3px solid var(--rz-warning);
+}
+
+.photo:focus-visible {
+    outline: 3px solid var(--rz-primary);
+    outline-offset: 2px;
+}
+
+.photo ::deep img {
+    transition: transform 0.3s;
+}
+
+.photo:hover ::deep img {
+    transform: scale(1.04);
+}
+
+.photo-caption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--rz-base-700);
+    overflow-wrap: anywhere;
+}
+
+.photo-details {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.9rem;
+    overflow-y: auto;
+    color: #fff;
+    background: linear-gradient(rgba(15, 18, 40, 0.55), rgba(15, 18, 40, 0.9));
+    /* Hidden buttons must not be pressed by the same tap which opens the details */
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s, visibility 0.2s;
+}
+
+.photo:hover .photo-details,
+.photo:focus .photo-details,
+.photo:focus-within .photo-details {
+    visibility: visible;
+    opacity: 1;
+}
+
+.photo-title {
+    margin-top: auto;
+    font-size: 1.05rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.photo-title .cell-link {
+    padding: 0;
+    color: #fff;
+    text-align: start;
+}
+
+.photo dl {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    font-size: 0.82rem;
+}
+
+.photo dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.photo dt {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+.photo dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+.photo .round:not(.save, .revert):not(:hover) {
+    color: #fff;
+}
+
+@media (max-width: 767.98px) {
+    .item {
+        --image-size: 4.5rem;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        gap: 0.25rem 0.9rem;
+    }
+
+    .item .actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+
+    .gallery {
+        grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+        gap: 0.75rem;
+        padding: 0.9rem;
+    }
+}
+
 /* Under the table */
 .pager {
     display: flex;
@@ -232,6 +510,13 @@ h1 {
 .changes.active {
     color: inherit;
     background: var(--rz-warning-lighter);
+}
+
+.changes-list {
+    max-height: 22rem;
+    padding: 0.9rem 1.25rem;
+    overflow-y: auto;
+    border-top: 1px solid var(--rz-warning-light);
 }
 
 .changes-text {
@@ -417,7 +702,7 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .changes, .pill, .round {
+    .changes, .pill, .round, .item, .modes button, .photo-details, .photo ::deep img {
         transition: none;
     }
 }

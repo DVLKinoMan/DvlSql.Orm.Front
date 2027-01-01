@@ -1,0 +1,53 @@
+@* Everything which is changed and not saved yet: before, after and a button to undo each property *@
+
+<ul class="rows">
+    @foreach (var draft in Drafts)
+    {
+        <li @key="@draft">
+            @if (Name != null)
+            {
+                <div class="row-name">@(draft.IsNew ? $"New {Name}" : $"{Name} #{EntityTypes.GetId(draft.Current)}")</div>
+            }
+            <ul class="fields">
+                @foreach (var field in draft.Changes)
+                {
+                    <li @key="@field">
+                        <span class="name">@field.DisplayName</span>
+                        <span class="values">
+                            @if (!draft.IsNew)
+                            {
+                                <s><ComponentFieldValue Draft="@draft" Field="@field" IsSaved="true"/></s>
+                                <RadzenIcon Icon="arrow_forward"/>
+                            }
+                            <strong><ComponentFieldValue Draft="@draft" Field="@field"/></strong>
+                        </span>
+                        @if (!draft.IsNew)
+                        {
+                            <button type="button" disabled="@Disabled" aria-label="@($"Undo change of {field.DisplayName}")"
+                                    @onclick="@(() => UndoAsync(draft, field))"><RadzenIcon Icon="undo"/> Undo</button>
+                        }
+                    </li>
+                }
+            </ul>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<EntityDraft> Drafts { get; set; } = [];
+
+    /// <summary>
+    /// Name of one row, to tell several rows apart. Without it only the properties are shown
+    /// </summary>
+    [Parameter] public string? Name { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private Task UndoAsync(EntityDraft draft, SelectMetadata field)
+    {
+        draft.Revert(field);
+        return Changed.InvokeAsync();
+    }
+}

@@ -1,0 +1,25 @@
+@* Value of a changed property: the new one, or the saved one *@
+
+@if (Field.IsImage)
+{
+    <span class="thumb"><ComponentImage Value="@Field.GetValues(Root).FirstOrDefault()" Alt="@Field.DisplayName"/></span>
+}
+else if (IsSaved && Field.ReferenceType != null)
+{
+    <ComponentReferenceText Item="@Root" Field="@Field"/>
+}
+else
+{
+    string text = IsSaved ? Draft.FormatOriginal(Field) : Draft.Format(Field);
+    @(text.Length == 0 ? "—" : text)
+}
+
+@code {
+    [Parameter, EditorRequired] public EntityDraft Draft { get; set; } = default!;
+
+    [Parameter, EditorRequired] public SelectMetadata Field { get; set; } = default!;
+
+    [Parameter] public bool IsSaved { get; set; }
+
+    private DvlSqlEntityBase Root => IsSaved ? Draft.GetSaved(Field) : Draft.Current;
+}
