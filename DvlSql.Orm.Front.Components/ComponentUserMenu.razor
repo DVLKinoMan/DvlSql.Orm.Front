@@ -1,0 +1,80 @@
+@inject DvlAuthenticationStateProvider _authentication
+@inject NavigationManager _navigation
+@inject DialogService _dialogService
+@implements IDisposable
+
+@* For the layout of the app: who is signed in, or links to sign in. It also asks for the password again when the session ends *@
+
+@if (_user != null)
+{
+    <div class="user-menu">
+        @if (_user.IsSignedIn())
+        {
+            <span class="name" title="@_user.Identity!.Name"><RadzenIcon Icon="account_circle"/> <span>@_user.Identity.Name</span></span>
+            <a href="@AuthorizationUrl.LogoutPage">Sign out</a>
+        }
+        else
+        {
+            <a href="@AuthorizationUrl.Login(AuthorizationUrl.GetCurrent(_navigation))">Sign in</a>
+            <a href="@AuthorizationUrl.RegisterPage">Register</a>
+        }
+    </div>
+}
+
+@code {
+    private ClaimsPrincipal? _user;
+    private string? _lastName;
+    private bool _isDialogOpen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _authentication.AuthenticationStateChanged += OnUserChanged;
+        _authentication.SessionExpired += OnSessionExpired;
+        _navigation.LocationChanged += OnLocationChanged;
+        SetUser((await _authentication.GetAuthenticationStateAsync()).User);
+    }
+
+    public void Dispose()
+    {
+        _authentication.AuthenticationStateChanged -= OnUserChanged;
+        _authentication.SessionExpired -= OnSessionExpired;
+        _navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    private void SetUser(ClaimsPrincipal user)
+    {
+        _user = user;
+        _lastName = user.Identity?.Name ?? _lastName;
+    }
+
+    private void OnUserChanged(Task<AuthenticationState> state) => _ = InvokeAsync(async () =>
+    {
+        SetUser((await state).User);
+        StateHasChanged();
+    });
+
+    // The link to sign in leads back to the current page
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    // A dialog keeps the page with the changes which are not saved yet
+    private void OnSessionExpired() => _ = InvokeAsync(async () =>
+    {
+        // Several requests can fail at once
+        if (_isDialogOpen)
+            return;
+
+        _isDialogOpen = true;
+        try
+        {
+            await _dialogService.OpenAsync("Sign in again", dialog =>
+                @<ComponentLogin Title="@null" Description="Your session has ended. Nothing on the page is lost."
+                                 UserName="@_lastName" ReturnUrl="@AuthorizationUrl.GetCurrent(_navigation)"
+                                 OnSignedIn="@(() => dialog.Close(true))"/>,
+                new DialogOptions { Width = "min(26rem, 94vw)" });
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    });
+}

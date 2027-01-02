@@ -1,0 +1,14 @@
+@page "/logout"
+
+@inject DvlAuthenticationStateProvider _authentication
+@inject NavigationManager _navigation
+
+@* A page of its own, so that pages with changes which are not saved ask first, like before any other link *@
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await _authentication.LogoutAsync();
+        _navigation.NavigateTo(AuthorizationUrl.LoginPage, replace: true);
+    }
+}

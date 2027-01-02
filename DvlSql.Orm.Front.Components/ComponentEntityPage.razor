@@ -4,6 +4,8 @@
 @inject IDvlService<TItem, TId> _service
 @inject NavigationManager _navigation
 @inject NotificationService _notificationService
+@inject DvlAuthenticationStateProvider _authentication
+@implements IDisposable
 
 <PageTitle>@Title</PageTitle>
 
@@ -14,7 +16,7 @@
 
     <header>
         <h1>@Title</h1>
-        @if (!IsNew && !IsEdit && _item != null && CanEdit && Metadata.Editing?.Page == true)
+        @if (!IsNew && !IsEdit && _item != null && _isAllowed && CanEdit && _editing?.Page == true)
         {
             <a class="edit" href="@EntityPageUrl.Edit(Metadata, Id!, _navigation.ToBaseRelativePath(_navigation.Uri))">
                 <RadzenIcon Icon="edit"/> Edit
@@ -22,20 +24,28 @@
         }
     </header>
 
-    @if (_warning != null)
+    @if (_user != null && !_isAllowed)
+    {
+        <ComponentAccessMessage Purpose="@($"{(IsNew ? "add" : IsEdit ? "edit" : "see")} {Metadata.DisplayName}")" IsSignedIn="@_user.IsSignedIn()"/>
+    }
+    else if (_warning != null)
     {
         <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" AllowClose="false">@_warning</RadzenAlert>
     }
 
-    @if (_error != null)
+    @if (_user != null && !_isAllowed)
+    {
+        @* Already said above *@
+    }
+    else if (_error != null)
     {
         <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">@_error</RadzenAlert>
     }
-    else if (IsNew || (IsEdit && _item != null))
+    else if (_isAllowed && (IsNew || (IsEdit && _item != null)))
     {
-        <div class="card">
+        <div class="card" @key="@(_user?.Identity?.Name ?? string.Empty)">
             <ComponentEntityEditor TItem="TItem" TId="TId" Service="@_service" Item="@_item"
-                                   Fields="@((IsNew ? Metadata.Adding : Metadata.Editing)!.Fields)" OnClosed="@Close"/>
+                                   Fields="@((IsNew ? Metadata.Adding : _editing)!.Fields)" OnClosed="@Close"/>
         </div>
     }
     else if (_item != null)
@@ -64,6 +74,11 @@
 
     [Parameter] public string ReturnUrl { get; set; } = string.Empty;
 
+    // Null until it is known who is signed in
+    private ClaimsPrincipal? _user;
+    private bool _isAllowed;
+    private ActionMetadata? _editing;
+
     private TItem? _item;
     private string? _error;
     private string? _warning;
@@ -74,8 +89,42 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (IsNew)
+        _authentication.AuthenticationStateChanged += OnUserChanged;
+        await SetUserAsync((await _authentication.GetAuthenticationStateAsync()).User);
+    }
+
+    public void Dispose() => _authentication.AuthenticationStateChanged -= OnUserChanged;
+
+    private void OnUserChanged(Task<AuthenticationState> state) => _ = InvokeAsync(async () =>
+    {
+        var user = (await state).User;
+        // The same user signs in again in a dialog, until then the form stays with everything typed into it
+        if (_authentication.IsSessionExpired && !user.IsSignedIn())
             return;
+
+        await SetUserAsync(user);
+        StateHasChanged();
+    });
+
+    private async Task SetUserAsync(ClaimsPrincipal user)
+    {
+        // What another user typed or loaded is not for this one
+        if (_user != null && _user.Identity?.Name != user.Identity?.Name)
+            _item = null;
+
+        _user = user;
+        _editing = user.LimitEditing(typeof(TItem), Metadata.Editing);
+        _isAllowed = IsNew
+            ? user.CanAdd(typeof(TItem))
+            : user.CanView(typeof(TItem)) && (!IsEdit || _editing != null);
+
+        if (_isAllowed && !IsNew && _item == null)
+            await LoadItemAsync();
+    }
+
+    private async Task LoadItemAsync()
+    {
+        _error = null;
 
         try
         {
@@ -92,7 +141,7 @@
     private async Task<TItem?> LoadAsync()
     {
         // The form needs included models only when they are editable
-        var includes = IsEdit && Metadata.Editing!.Fields.All(f => f.Parents.Count == 0)
+        var includes = IsEdit && _editing!.Fields.All(f => f.Parents.Count == 0)
             ? []
             : Metadata.GetLongestIncludes();
         try

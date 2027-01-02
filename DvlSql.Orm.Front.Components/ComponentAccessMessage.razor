@@ -1,0 +1,29 @@
+@inject NavigationManager _navigation
+
+@* Shown instead of a page which the user can't open *@
+
+<div class="access" role="status">
+    <RadzenIcon Icon="lock"/>
+    @if (IsSignedIn)
+    {
+        <p>Your account doesn't have permission to @Purpose.</p>
+        <p class="hint">An administrator can give you the role. After that, sign out and sign in again.</p>
+    }
+    else
+    {
+        <p>Sign in to @Purpose.</p>
+        <div class="buttons">
+            <a class="primary" href="@AuthorizationUrl.Login(AuthorizationUrl.GetCurrent(_navigation))">Sign in</a>
+            <a href="@AuthorizationUrl.Register(AuthorizationUrl.GetCurrent(_navigation))">Create an account</a>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// Continues "Sign in to …": "see Persons"
+    /// </summary>
+    [Parameter, EditorRequired] public string Purpose { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public bool IsSignedIn { get; set; }
+}

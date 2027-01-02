@@ -1,0 +1,130 @@
+.card {
+    max-width: 26rem;
+    margin: clamp(0.5rem, 8vh, 5rem) auto;
+    padding: 2rem;
+    border: 1px solid var(--rz-base-300);
+    border-radius: 1rem;
+    background: var(--rz-base-background-color, #fff);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.06);
+}
+
+h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.description {
+    margin: 0 0 1.25rem;
+    color: var(--rz-text-secondary-color);
+}
+
+.form ::deep form {
+    display: grid;
+}
+
+/* The messages have their place all the time. Otherwise the button would move away from under a click,
+   when leaving a field removes its message */
+.form ::deep form > div:has(> label) {
+    position: relative;
+    padding-bottom: 1.75rem;
+}
+
+.form ::deep .rz-alert {
+    margin: 0 0 1rem;
+    border-radius: 0.75rem;
+    box-shadow: none;
+}
+
+.form ::deep label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.form ::deep input {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--rz-base-400);
+    border-radius: 0.6rem;
+    outline: none;
+    background: #fff;
+    /* Smaller text makes phones zoom in */
+    font-size: 1rem;
+}
+
+.form ::deep input:focus {
+    border-color: var(--rz-primary);
+    box-shadow: 0 0 0 3px var(--rz-primary-lighter);
+}
+
+.form ::deep input.invalid {
+    border-color: var(--rz-danger);
+}
+
+.form ::deep input.valid.modified:not([type=checkbox]) {
+    outline: none;
+}
+
+.form ::deep .validation-message {
+    position: absolute;
+    bottom: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--rz-danger-dark);
+}
+
+.submit {
+    height: 2.75rem;
+    margin-top: 0.25rem;
+    border: 0;
+    border-radius: 2rem;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--rz-primary);
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.submit:hover:enabled {
+    background: var(--rz-primary-dark);
+}
+
+.submit:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.submit:focus-visible {
+    outline: 3px solid var(--rz-primary-light);
+    outline-offset: 2px;
+}
+
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+}
+
+.links ::deep a {
+    font-weight: 600;
+    color: var(--rz-primary);
+    text-decoration: none;
+}
+
+.links ::deep a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .card {
+        padding: 1.25rem;
+    }
+}

@@ -1,0 +1,53 @@
+@inject IAuthorizationService _service
+@inject DvlAuthenticationStateProvider _authentication
+
+<ComponentAuthorizationForm Title="@Title" Model="@_model" SubmitText="Create account" OnSubmit="@RegisterAsync">
+    <ChildContent>
+        <div>
+            <label for="register-user">User name</label>
+            <InputText id="register-user" @bind-Value="_model.UserName" autocomplete="username" autocapitalize="none" spellcheck="false"/>
+            <ValidationMessage For="@(() => _model.UserName)"/>
+        </div>
+        <div>
+            <label for="register-email">Email</label>
+            <InputText id="register-email" type="email" @bind-Value="_model.Email" autocomplete="email"/>
+            <ValidationMessage For="@(() => _model.Email)"/>
+        </div>
+        <div>
+            <label for="register-password">Password</label>
+            <InputText id="register-password" type="password" @bind-Value="_model.Password" autocomplete="new-password"/>
+            <ValidationMessage For="@(() => _model.Password)"/>
+        </div>
+        <div>
+            <label for="register-repeat">Repeat the password</label>
+            <InputText id="register-repeat" type="password" @bind-Value="_model.RepeatedPassword" autocomplete="new-password"/>
+            <ValidationMessage For="@(() => _model.RepeatedPassword)"/>
+        </div>
+    </ChildContent>
+    <Links>
+        <span>Already registered? <a href="@AuthorizationUrl.Login(ReturnUrl)">Sign in</a></span>
+    </Links>
+</ComponentAuthorizationForm>
+
+@code {
+    [Parameter] public string? Title { get; set; } = "Create an account";
+
+    /// <summary>
+    /// Passed on to the login
+    /// </summary>
+    [Parameter] public string? ReturnUrl { get; set; }
+
+    /// <summary>
+    /// Called when the new user is registered and signed in
+    /// </summary>
+    [Parameter] public EventCallback OnSignedIn { get; set; }
+
+    private readonly RegisterModel _model = new();
+
+    private async Task RegisterAsync()
+    {
+        await _service.RegisterAsync(new RegisterRequest(_model.UserName, _model.Email, _model.Password));
+        await _authentication.LoginAsync(_model.UserName, _model.Password);
+        await OnSignedIn.InvokeAsync();
+    }
+}

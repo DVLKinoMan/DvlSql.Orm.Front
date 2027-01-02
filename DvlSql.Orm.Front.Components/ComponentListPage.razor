@@ -6,11 +6,13 @@
 @inject NotificationService _notificationService
 @inject NavigationManager _navigation
 @inject IServiceProvider _services
+@inject DvlAuthenticationStateProvider _authentication
+@implements IDisposable
 
 <NavigationLock ConfirmExternalNavigation="@(UnsavedDrafts.Any())" OnBeforeInternalNavigation="@ConfirmLeavingAsync"/>
 
 <div class="list">
-    @if (_modelMetadata.Filters.Count > 0)
+    @if (_canView && _modelMetadata.Filters.Count > 0)
     {
         <ComponentListPageFilters Filters="@_modelMetadata.Filters" Loading="@_loading"
                                   OnFiltersApplied="@ApplyFilterAsync"/>
@@ -20,19 +22,22 @@
         <header>
             <h1>@(Title ?? _modelMetadata.DisplayName)</h1>
             <div class="header-buttons">
-                <div class="modes" role="group" aria-label="View">
-                    @ModeButton(DvlListMode.Grid, "Grid", "table_rows")
-                    @ModeButton(DvlListMode.List, "List", "view_list")
-                    @if (_modelMetadata.Image != null)
-                    {
-                        @ModeButton(DvlListMode.Gallery, "Gallery", "photo_library")
-                    }
-                </div>
-                <button type="button" class="round" title="Refresh" aria-label="Refresh" disabled="@IsBusy"
-                        @onclick="@(() => LoadPageAsync(_pageIndex))">
-                    <RadzenIcon Icon="refresh"/>
-                </button>
-                @if (_modelMetadata.Adding is { } adding)
+                @if (_canView)
+                {
+                    <div class="modes" role="group" aria-label="View">
+                        @ModeButton(DvlListMode.Grid, "Grid", "table_rows")
+                        @ModeButton(DvlListMode.List, "List", "view_list")
+                        @if (_modelMetadata.Image != null)
+                        {
+                            @ModeButton(DvlListMode.Gallery, "Gallery", "photo_library")
+                        }
+                    </div>
+                    <button type="button" class="round" title="Refresh" aria-label="Refresh" disabled="@IsBusy"
+                            @onclick="@(() => LoadPageAsync(_pageIndex))">
+                        <RadzenIcon Icon="refresh"/>
+                    </button>
+                }
+                @if (Adding is { } adding)
                 {
                     @if (adding.Inline)
                     {
@@ -166,7 +171,7 @@
                                                   Property="@col.PropertyPath"
                                                   TextAlign="TextAlign.Center"
                                                   WhiteSpace="WhiteSpace.Wrap"
-                                                  Sortable="@(col is { IsInCollection: false, IsImage: false })"
+                                                  Sortable="@(col is { IsInCollection: false, IsImage: false, Property.CanWrite: true })"
                                                   SortOrder="@(col == _sortColumn ? _sortOrder : null)">
                                 <Template Context="row">
                                     @Cell(row, col)
@@ -176,7 +181,7 @@
                         @if (HasActions)
                         {
                             <RadzenDataGridColumn TItem="TItem" Title="Actions" Sortable="false"
-                                                  Width="@(CanDelete ? "9.5rem" : "7rem")" TextAlign="TextAlign.Center"
+                                                  Width="@ActionsWidth" TextAlign="TextAlign.Center"
                                                   Frozen="true" FrozenPosition="FrozenColumnPosition.Right">
                                 <Template Context="row">
                                     @Actions(row)
@@ -187,7 +192,11 @@
                 </RadzenDataGrid>
             </div>
         }
-        else if (_loading)
+        else if (_user != null && !_canView)
+        {
+            <ComponentAccessMessage Purpose="@($"see {Title ?? _modelMetadata.DisplayName}")" IsSignedIn="@_user.IsSignedIn()"/>
+        }
+        else if (_loading || _user == null)
         {
             <div class="empty-state">
                 <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate"
@@ -260,7 +269,22 @@
     /// </summary>
     [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
 
+    /// <summary>
+    /// More buttons at the end of each row, after the ones of the model
+    /// </summary>
+    [Parameter] public IReadOnlyList<DvlRowAction<TItem>> RowActions { get; set; } = [];
+
     private ModelMetadata _modelMetadata = default!;
+
+    // Null until it is known who is signed in
+    private ClaimsPrincipal? _user;
+    private bool _canView;
+
+    // What the model and the parameters allow, without what the user has no role for
+    private ActionMetadata? Viewing { get; set; }
+    private ActionMetadata? Editing { get; set; }
+    private ActionMetadata? Adding { get; set; }
+    private bool CanDelete { get; set; }
 
     private DvlListMode _mode;
     private DvlListMode? _modeParameter;
@@ -268,15 +292,6 @@
 
     private DvlListMode CurrentMode =>
         _mode == DvlListMode.Gallery && _modelMetadata.Image == null ? DvlListMode.Grid : _mode;
-
-    private bool CanDelete => Deletable ?? _modelMetadata.IsDeletable;
-
-    private ActionMetadata? Editing => Editable switch
-    {
-        true => _modelMetadata.Editing ?? _modelMetadata.DefaultEditing,
-        false => null,
-        null => _modelMetadata.Editing
-    };
 
     private IDvlFilter? _filter;
     private bool _loading = false;
@@ -304,18 +319,80 @@
     private int HiddenDraftsCount =>
         _drafts.Count(d => d.Value.HasChanges && !_data.Any(row => d.Key.Equals(row.Id)));
 
-    private bool HasActions => _modelMetadata.Viewing?.RowButton == true
+    private bool HasActions => Viewing?.RowButton == true
                                || Editing is { RowButton: true } or { Inline: true }
-                               || _modelMetadata.Adding?.Inline == true
-                               || CanDelete;
+                               || Adding?.Inline == true
+                               || CanDelete
+                               || RowActions.Count > 0;
 
-    protected override Task OnInitializedAsync()
+    // A changed row has two buttons, to save and to revert
+    private string ActionsWidth =>
+        FormattableString.Invariant($"{Math.Max(2, new[] { Viewing?.RowButton == true, Editing?.RowButton == true, CanDelete }.Count(b => b) + RowActions.Count) * 2.5 + 2}rem");
+
+    protected override async Task OnInitializedAsync()
     {
         // Set before the first load, OnParametersSet runs only after it
         _modeParameter = _mode = Mode;
         _modelMetadata = _modelMetadataService.GetMetadata<TItem>()
                          ?? throw new InvalidOperationException($"Metadata for model {typeof(TItem).Name} was not filled");
-        return LoadPageAsync(0);
+
+        _authentication.AuthenticationStateChanged += OnUserChanged;
+        _user = (await _authentication.GetAuthenticationStateAsync()).User;
+        UpdateAccess();
+        await LoadPageAsync(0);
+    }
+
+    public void Dispose() => _authentication.AuthenticationStateChanged -= OnUserChanged;
+
+    private void OnUserChanged(Task<AuthenticationState> state) => _ = InvokeAsync(async () =>
+    {
+        var user = (await state).User;
+        // The same user signs in again in a dialog, until then everything stays, above all the changes not saved yet
+        if (_authentication.IsSessionExpired && !user.IsSignedIn())
+            return;
+
+        if (user.Identity?.Name != _user?.Identity?.Name)
+        {
+            _newRows.Clear();
+            _drafts.Clear();
+            _data = [];
+            _pageIndex = 0;
+            _hasNextPage = false;
+        }
+
+        _user = user;
+        _error = null;
+        _saveError = null;
+        UpdateAccess();
+        await LoadPageAsync(_pageIndex);
+        StateHasChanged();
+    });
+
+    private void UpdateAccess()
+    {
+        if (_user == null)
+            return;
+
+        _canView = _user.CanView(typeof(TItem));
+        Viewing = _canView ? _modelMetadata.Viewing : null;
+        Adding = _user.CanAdd(typeof(TItem)) ? _modelMetadata.Adding : null;
+        Editing = _user.LimitEditing(typeof(TItem), Editable switch
+        {
+            true => _modelMetadata.Editing ?? _modelMetadata.DefaultEditing,
+            false => null,
+            null => _modelMetadata.Editing
+        });
+        CanDelete = (Deletable ?? _modelMetadata.IsDeletable) && _user.CanDelete(typeof(TItem));
+
+        // Changes which are not allowed anymore must not be saved
+        if (Editing == null)
+            _drafts.Clear();
+        if (Adding == null)
+            _newRows.Clear();
+        if (!_canView)
+            _data = [];
+        if (_rows.Count != _newRows.Count + _data.Count)
+            UpdateRows();
     }
 
     protected override void OnParametersSet()
@@ -325,12 +402,7 @@
             _mode = Mode;
         _modeParameter = Mode;
 
-        // Editing was turned off, so its changes must not be saved anymore
-        if (Editing != null || _drafts.Count == 0)
-            return;
-
-        _drafts.Clear();
-        UpdateRows();
+        UpdateAccess();
     }
 
     private Task ApplyFilterAsync(IDvlFilter? filter)
@@ -374,6 +446,10 @@
 
     private async Task LoadPageAsync(int pageIndex)
     {
+        // Who can only add rows gets here too, after saving them
+        if (!_canView)
+            return;
+
         try
         {
             _loading = true;
@@ -454,7 +530,7 @@
 
     private void AddRow()
     {
-        _newRows.Insert(0, new EntityDraft(Activator.CreateInstance<TItem>(), _modelMetadata.Adding!.Fields, isNew: true));
+        _newRows.Insert(0, new EntityDraft(Activator.CreateInstance<TItem>(), Adding!.Fields, isNew: true));
         UpdateRows();
     }
 
@@ -519,6 +595,12 @@
         await LoadPageAsync(_data.Count == 1 && _pageIndex > 0 ? _pageIndex - 1 : _pageIndex);
     }
 
+    private async Task RunAsync(DvlRowAction<TItem> action, TItem row)
+    {
+        if (await action.RunAsync(row))
+            await LoadPageAsync(_pageIndex);
+    }
+
     private void NotifySaved(int count) =>
         _notificationService.Notify(NotificationSeverity.Success,
             count == 1 ? $"{_modelMetadata.SingularName} saved" : $"{count} {_modelMetadata.DisplayName} saved");
@@ -566,7 +648,7 @@
 
     private Task OpenAddAsync()
     {
-        if (!_modelMetadata.Adding!.OpensPage())
+        if (!Adding!.OpensPage())
             return OpenEditorAsync(null);
 
         _navigation.NavigateTo(EntityPageUrl.Add(_modelMetadata, CurrentUrl));
@@ -577,7 +659,7 @@
     private async Task OpenEditorAsync(TItem? row)
     {
         string title = row == null ? $"New {_modelMetadata.SingularName}" : $"Edit {_modelMetadata.SingularName} #{row.Id}";
-        var action = row == null ? _modelMetadata.Adding! : Editing!;
+        var action = row == null ? Adding! : Editing!;
         string url = row == null ? EntityPageUrl.Add(_modelMetadata, CurrentUrl) : GetEditUrl(row);
 
         object? saved = await _dialogService.OpenAsync(title, dialog =>
@@ -626,10 +708,10 @@
             }
             else if (draft is { IsNew: true })
             {
-                @if (_modelMetadata.Adding!.Fields.Contains(col))
+                @if (Adding!.Fields.Contains(col))
                 {
                     <ComponentFieldEditor Draft="@draft" Field="@col" Disabled="@_saving" Changed="@StateHasChanged"
-                                          AutoFocus="@(col == _modelMetadata.Selects.First(s => !s.IsImage && _modelMetadata.Adding.Fields.Contains(s)))"/>
+                                          AutoFocus="@(col == _modelMetadata.Selects.First(s => !s.IsImage && Adding.Fields.Contains(s)))"/>
                 }
             }
             else if (CanChangeInline(row, col, draft))
@@ -651,9 +733,9 @@
             }
             @if (draft is not { IsNew: true })
             {
-                @if (_modelMetadata.Viewing is { CanOpen: true } && col.ViewTrigger is { CellTrigger: DvlCellTrigger.Button } view)
+                @if (Viewing is { CanOpen: true } && col.ViewTrigger is { CellTrigger: DvlCellTrigger.Button } view)
                 {
-                    @OpenButton("View", "visibility", _modelMetadata.Viewing.OpensPage(view.OpenIn) ? GetViewUrl(row) : null, () => OpenViewAsync(row))
+                    @OpenButton("View", "visibility", Viewing.OpensPage(view.OpenIn) ? GetViewUrl(row) : null, () => OpenViewAsync(row))
                 }
                 @if (Editing is { CanOpen: true } && col.EditTrigger is { CellTrigger: DvlCellTrigger.Button } edit)
                 {
@@ -664,7 +746,7 @@
 
     private bool CanChangeInline(TItem row, SelectMetadata col, EntityDraft? draft) =>
         draft is { IsNew: true }
-            ? _modelMetadata.Adding!.Fields.Contains(col)
+            ? Adding!.Fields.Contains(col)
             : Editing is { Inline: true } editing && editing.Fields.Contains(col)
                                                   && col.GetOwner(draft?.Current ?? row) != null;
 
@@ -789,7 +871,7 @@
         // There must be something to click even when the value is empty
         text = text.Length == 0 ? "—" : text;
 
-        if (_modelMetadata.Viewing is { CanOpen: true } viewing && col.ViewTrigger is { CellTrigger: DvlCellTrigger.Link } view)
+        if (Viewing is { CanOpen: true } viewing && col.ViewTrigger is { CellTrigger: DvlCellTrigger.Link } view)
             return Link(text, "View", viewing.OpensPage(view.OpenIn) ? GetViewUrl(row) : null, () => OpenViewAsync(row));
         if (Editing is { CanOpen: true } editing && col.EditTrigger is { CellTrigger: DvlCellTrigger.Link } edit)
             return Link(text, "Edit", editing.OpensPage(edit.OpenIn) ? GetEditUrl(row) : null, () => OpenEditorAsync(row));
@@ -836,7 +918,7 @@
             }
             else
             {
-                @if (_modelMetadata.Viewing is { RowButton: true } viewing)
+                @if (Viewing is { RowButton: true } viewing)
                 {
                     <span @key="@("view")">@OpenButton("View", "visibility", viewing.OpensPage() ? GetViewUrl(row) : null, () => OpenViewAsync(row))</span>
                 }
@@ -848,6 +930,10 @@
                 {
                     <button type="button" class="round delete" title="Delete" aria-label="Delete" @key="@("delete")"
                             disabled="@IsBusy" @onclick="@(() => DeleteAsync(row))"><RadzenIcon Icon="delete"/></button>
+                }
+                @foreach (var action in RowActions)
+                {
+                    <span @key="@action">@OpenButton(action.Title, action.Icon, null, () => RunAsync(action, row))</span>
                 }
             }
         </div>;

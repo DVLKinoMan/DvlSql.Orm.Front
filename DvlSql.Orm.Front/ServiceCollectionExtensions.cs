@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using Dvali.Orm;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -22,13 +23,43 @@ public static class ServiceCollectionExtensions
 
         services.Configure<DvlSqlOrmFrontOptions>(o =>
         {
-            foreach (var a in assembliesToScan)
+            foreach (var a in assembliesToScan.Append(typeof(UserModel).Assembly).Distinct())
                 o.AssembliesToScan.Add(a);
         });
         services.AddSingleton<IModelMetadataService, ModelMetadataService>();
+        services.AddAuthorizationServices(options);
         services.AddRefitClients(options, assembliesToScan);
 
         return services;
+    }
+
+    private static void AddAuthorizationServices(this IServiceCollection services, DvlSqlOrmFrontOptions options)
+    {
+        const string route = "auth";
+
+        // Signing in needs no token, so this client doesn't have the handler which adds it
+        services.AddRefitClient<IAuthorizationService>(GetRefitSettings())
+            .ConfigureHttpClient(c => c.BaseAddress = GetAddress(options, route));
+        services.AddAuthorizedClient(typeof(IUserService), GetAddress(options, $"{route}/users"), GetRefitSettings());
+
+        services.AddAuthorizationCore();
+        services.AddCascadingAuthenticationState();
+        services.AddScoped<DvlAuthenticationStateProvider>();
+        services.AddScoped<AuthenticationStateProvider>(provider =>
+            provider.GetRequiredService<DvlAuthenticationStateProvider>());
+    }
+
+    // AddRefitClient creates its handlers in another scope, where they would not find the user of this one
+    private static void AddAuthorizedClient(this IServiceCollection services, Type clientType, Uri address, RefitSettings settings)
+    {
+        services.AddHttpClient();
+        services.AddScoped(clientType, provider => RestService.For(clientType,
+            new HttpClient(new AuthorizationMessageHandler(
+                provider.GetRequiredService<DvlAuthenticationStateProvider>(),
+                provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(clientType.FullName!)))
+            {
+                BaseAddress = address
+            }, settings));
     }
 
     private static IServiceCollection AddRefitClients(
@@ -47,26 +78,13 @@ public static class ServiceCollectionExtensions
         if (clientTypes.Count == 0)
             return services;
 
-        var refitSettings = new RefitSettings
-        {
-            ContentSerializer = new SystemTextJsonContentSerializer(
-                new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true,
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                    Converters = { new DvlFilterConverter() }
-                }
-            )
-        };
-
+        var refitSettings = GetRefitSettings();
         foreach (var clientType in clientTypes)
         {
-            services.AddRefitClient(clientType, refitSettings)
-                .ConfigureHttpClient(c =>
-                    c.BaseAddress = new Uri(Path.Combine(options.GatewayAddress, GetRefitClientRouteName(clientType))));
+            services.AddAuthorizedClient(clientType, GetAddress(options, GetRefitClientRouteName(clientType)), refitSettings);
 
             // View, edit and add pages know only the model, so the client is available as IDvlService<,> too
-            services.TryAddTransient(
+            services.TryAddScoped(
                 clientType.GetInterfaces().First(i =>
                     i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDvlService<,>)),
                 provider => provider.GetRequiredService(clientType));
@@ -74,6 +92,20 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+
+    private static RefitSettings GetRefitSettings() => new()
+    {
+        ContentSerializer = new SystemTextJsonContentSerializer(
+            new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                Converters = { new DvlFilterConverter() }
+            }
+        )
+    };
+
+    private static Uri GetAddress(DvlSqlOrmFrontOptions options, string route) => new(Path.Combine(options.GatewayAddress, route));
 
     private static string GetRefitClientRouteName(Type refitClientType)
     {

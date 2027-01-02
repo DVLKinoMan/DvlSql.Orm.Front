@@ -1,0 +1,33 @@
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-width: 0;
+    margin-left: 1.5rem;
+}
+
+.name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    font-weight: 600;
+}
+
+.name > span {
+    overflow: hidden;
+    max-width: 14rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-menu a {
+    margin: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .name > span {
+        max-width: 7rem;
+    }
+}

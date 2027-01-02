@@ -19,7 +19,7 @@ public class ActionMetadata
     /// </summary>
     public bool RowButton { get; }
 
-    public IReadOnlyList<SelectMetadata> Fields { get; }
+    public IReadOnlyList<SelectMetadata> Fields { get; private set; }
 
     private readonly DvlOpenIn _openIn;
 
@@ -33,6 +33,20 @@ public class ActionMetadata
         RowButton = CanOpen && attributes.OfType<DvlRowActionAttribute>().All(a => a.RowButton);
         Fields = fields;
         _openIn = attributes.Select(a => a.OpenIn).FirstOrDefault(o => o != DvlOpenIn.Default);
+    }
+
+    /// <summary>
+    /// The same action with fewer properties, null when none is left
+    /// </summary>
+    public ActionMetadata? Limit(Func<SelectMetadata, bool> predicate)
+    {
+        var fields = Fields.Where(predicate).ToList();
+        if (fields.Count == 0 || fields.Count == Fields.Count)
+            return fields.Count == 0 ? null : this;
+
+        var limited = (ActionMetadata)MemberwiseClone();
+        limited.Fields = fields;
+        return limited;
     }
 
     /// <summary>

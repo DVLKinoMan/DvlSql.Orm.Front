@@ -1,0 +1,30 @@
+@inject IUserService _service
+@inject DialogService _dialogService
+
+@* Users with their roles. Only for administrators, others get a message instead *@
+
+<ComponentListPage Service="@_service" TItem="UserModel" TId="int" Title="@Title" RowActions="@_actions"/>
+
+@code {
+    /// <summary>
+    /// Title above the grid, by default "Users"
+    /// </summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>
+    /// Roles to choose from. Others can be typed in
+    /// </summary>
+    [Parameter] public IReadOnlyList<string> Roles { get; set; } =
+        [DvlRoles.Viewing, DvlRoles.Adding, DvlRoles.Editing, DvlRoles.Deleting, DvlRoles.Admin];
+
+    private IReadOnlyList<DvlRowAction<UserModel>> _actions = [];
+
+    protected override void OnInitialized() =>
+        _actions = [new DvlRowAction<UserModel>("Roles", "admin_panel_settings", OpenRolesAsync)];
+
+    private async Task<bool> OpenRolesAsync(UserModel user) =>
+        await _dialogService.OpenAsync($"Roles of {user.UserName}", dialog =>
+                @<ComponentUserRoles User="@user" Roles="@Roles" OnClosed="@((bool changed) => dialog.Close(changed))"/>,
+            // Closed only with its own buttons, so the list knows if something was saved
+            new DialogOptions { Width = "min(28rem, 94vw)", ShowClose = false, CloseDialogOnEsc = false }) is true;
+}

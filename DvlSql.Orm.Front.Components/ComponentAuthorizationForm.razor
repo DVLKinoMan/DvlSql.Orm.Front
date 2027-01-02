@@ -1,0 +1,77 @@
+@* Common look of the forms for signing in, registering and passwords *@
+
+<div class="form @(Title != null ? "card" : null)">
+    @if (Title != null)
+    {
+        <h1>@Title</h1>
+    }
+    @if (Description != null)
+    {
+        <p class="description">@Description</p>
+    }
+    @if (Model != null)
+    {
+        <EditForm Model="@Model" OnValidSubmit="@SubmitAsync" novalidate>
+            <DataAnnotationsValidator/>
+            @if (_error != null)
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" ShowIcon="true" AllowClose="false">@_error</RadzenAlert>
+            }
+            @ChildContent
+            <button type="submit" class="submit" disabled="@_busy">@(_busy ? "Please wait…" : SubmitText)</button>
+        </EditForm>
+    }
+    @if (Links != null)
+    {
+        <div class="links">@Links</div>
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// Without a title the form has no frame, for dialogs
+    /// </summary>
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter] public string? Description { get; set; }
+
+    /// <summary>
+    /// Null when there is nothing to fill in anymore, only the description and the links
+    /// </summary>
+    [Parameter] public object? Model { get; set; }
+
+    [Parameter] public string SubmitText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Errors thrown from it are shown in the form
+    /// </summary>
+    [Parameter] public EventCallback OnSubmit { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Links { get; set; }
+
+    private bool _busy;
+    private string? _error;
+
+    private async Task SubmitAsync()
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await OnSubmit.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ErrorText.Get(ex);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

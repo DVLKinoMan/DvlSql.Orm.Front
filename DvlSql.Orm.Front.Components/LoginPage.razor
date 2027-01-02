@@ -1,0 +1,22 @@
+@page "/login"
+
+@inject DvlAuthenticationStateProvider _authentication
+@inject NavigationManager _navigation
+
+<PageTitle>Sign in</PageTitle>
+
+<ComponentLogin ReturnUrl="@SafeReturnUrl" OnSignedIn="@GoBack"/>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string SafeReturnUrl => EntityPageUrl.GetSafeReturnUrl(ReturnUrl);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await _authentication.GetAuthenticationStateAsync()).User.IsSignedIn())
+            GoBack();
+    }
+
+    private void GoBack() => _navigation.NavigateTo(SafeReturnUrl, replace: true);
+}

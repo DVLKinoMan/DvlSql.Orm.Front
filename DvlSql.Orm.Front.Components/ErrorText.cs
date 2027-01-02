@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Refit;
 
@@ -13,7 +14,12 @@ internal static class ErrorText
     public static string Get(Exception exception)
     {
         if (exception is not ApiException { Content: { Length: > 0 } content })
-            return exception.Message;
+            return exception switch
+            {
+                ApiException { StatusCode: HttpStatusCode.Unauthorized } => "You are not signed in, or your session has ended. Sign in and try again.",
+                ApiException { StatusCode: HttpStatusCode.Forbidden } => "Your account doesn't have permission to do this.",
+                _ => exception.Message
+            };
 
         try
         {
@@ -22,6 +28,8 @@ internal static class ErrorText
                 return string.Join(" ", errors.EnumerateObject()
                     .SelectMany(e => e.Value.EnumerateArray())
                     .Select(e => e.GetString()));
+            if (json.RootElement.TryGetProperty("title", out var title) && title.GetString() is { Length: > 0 } text)
+                return text;
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {

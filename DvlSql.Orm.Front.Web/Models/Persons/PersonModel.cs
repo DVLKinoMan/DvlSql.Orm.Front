@@ -1,5 +1,6 @@
 namespace DvlSql.Orm.Front.Web.Models.Persons;
 
+[Authorized]
 [Viewable(Dialog = true, Page = true)]
 [Editable(Inline = true, Dialog = true, Page = true)]
 [Addable(Inline = true, Dialog = true, Page = true)]

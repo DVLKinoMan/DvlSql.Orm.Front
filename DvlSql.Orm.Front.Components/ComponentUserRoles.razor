@@ -1,0 +1,133 @@
+@inject IUserService _service
+@inject DvlAuthenticationStateProvider _authentication
+
+@* Roles of one user, for the dialog *@
+
+@if (_error != null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" ShowIcon="true" AllowClose="false">@_error</RadzenAlert>
+}
+
+<form @onsubmit="@AddNew">
+    <ul>
+        @foreach (string role in _roles)
+        {
+            bool isOwnAdmin = _isOwnAccount && role == DvlRoles.Admin;
+            <li @key="@role">
+                <label>
+                    <input type="checkbox" checked="@_selected.Contains(role)" disabled="@(_saving || isOwnAdmin)"
+                           @onchange="@(args => Select(role, args.Value is true))"/>
+                    <span>@role</span>
+                    @if (isOwnAdmin)
+                    {
+                        <small>You can't take this role away from yourself</small>
+                    }
+                </label>
+            </li>
+        }
+    </ul>
+    <div class="new">
+        <input type="text" @bind="_newRole" @bind:event="oninput" maxlength="100" placeholder="Another role"
+               aria-label="Another role" disabled="@_saving"/>
+        <RadzenButton ButtonType="ButtonType.Submit" Text="Add" Icon="add" ButtonStyle="ButtonStyle.Base" Variant="Variant.Flat"
+                      Disabled="@(_saving || string.IsNullOrWhiteSpace(_newRole))"/>
+    </div>
+</form>
+
+<p class="hint"><RadzenIcon Icon="info"/> Changes work after the next login of the user.</p>
+
+<div class="buttons">
+    <RadzenButton Text="Cancel" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@_saving"
+                  Click="@(() => OnClosed.InvokeAsync(_anySaved))"/>
+    <RadzenButton Text="Save" Icon="check" ButtonStyle="ButtonStyle.Success" IsBusy="@_saving" BusyText="Saving"
+                  Disabled="@(_saving || _selected.SetEquals(_saved))" Click="@SaveAsync"/>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public UserModel User { get; set; } = default!;
+
+    /// <summary>
+    /// Roles to choose from, besides the ones which the user has already
+    /// </summary>
+    [Parameter] public IReadOnlyList<string> Roles { get; set; } = [];
+
+    /// <summary>
+    /// Called with true when something was saved
+    /// </summary>
+    [Parameter] public EventCallback<bool> OnClosed { get; set; }
+
+    private List<string> _roles = [];
+    private readonly HashSet<string> _saved = [];
+    private readonly HashSet<string> _selected = [];
+    private bool _isOwnAccount;
+    private bool _saving;
+    private bool _anySaved;
+    private string? _error;
+    private string _newRole = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _roles = Roles.Union(User.Roles).ToList();
+        _saved.UnionWith(User.Roles);
+        _selected.UnionWith(User.Roles);
+
+        var current = (await _authentication.GetAuthenticationStateAsync()).User;
+        _isOwnAccount = string.Equals(current.Identity?.Name, User.UserName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void Select(string role, bool isSelected)
+    {
+        if (isSelected)
+            _selected.Add(role);
+        else
+            _selected.Remove(role);
+    }
+
+    private void AddNew()
+    {
+        string role = _newRole.Trim();
+        _error = role.Contains(',') ? "The name of a role can't have a comma." : null;
+        if (role.Length == 0 || _error != null)
+            return;
+
+        // The API treats names as the same when only the case is different
+        string? existing = _roles.Find(r => r.Equals(role, StringComparison.OrdinalIgnoreCase));
+        if (existing == null)
+            _roles.Add(role);
+        _selected.Add(existing ?? role);
+        _newRole = string.Empty;
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _error = null;
+        try
+        {
+            foreach (string role in _selected.Except(_saved).ToList())
+            {
+                await _service.AddRoleAsync(User.UserName, new AddRoleRequest(role));
+                _saved.Add(role);
+                _anySaved = true;
+            }
+
+            foreach (string role in _saved.Except(_selected).ToList())
+            {
+                await _service.RemoveRoleAsync(User.UserName, role);
+                _saved.Remove(role);
+                _anySaved = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"{(_anySaved ? "Only a part is saved" : "Not saved")}: {ErrorText.Get(ex)}";
+            return;
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        await OnClosed.InvokeAsync(true);
+    }
+}

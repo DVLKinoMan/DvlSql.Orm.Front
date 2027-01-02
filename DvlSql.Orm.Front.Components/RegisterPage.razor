@@ -1,0 +1,13 @@
+@page "/register"
+
+@inject NavigationManager _navigation
+
+<PageTitle>Create an account</PageTitle>
+
+<ComponentRegister ReturnUrl="@SafeReturnUrl" OnSignedIn="@(() => _navigation.NavigateTo(SafeReturnUrl, replace: true))"/>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string SafeReturnUrl => EntityPageUrl.GetSafeReturnUrl(ReturnUrl);
+}
